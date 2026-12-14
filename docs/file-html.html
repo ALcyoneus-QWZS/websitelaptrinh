@@ -43,6 +43,7 @@
                             <div class="share-qr-card">
                                 <div class="share-qr-code" id="share-qr-code" role="img" aria-label="Mã QR dẫn đến website"></div>
                                 <p id="share-qr-status" aria-live="polite">Mở menu để tạo mã QR.</p>
+                                <button class="share-menu-action" id="download-share-qr" type="button" hidden>Tải mã QR</button>
                             </div>
                             <button class="share-menu-action" id="share-native" type="button" hidden>Chia sẻ qua thiết bị</button>
                             <button class="share-menu-action" id="copy-share-link" type="button">Sao chép liên kết</button>
@@ -650,11 +651,14 @@ print(sorted(top_k, reverse=True))  # [10, 9, 7]</code></pre></details>
         </section>
     </main>
 
+    <p class="usage-dashboard-status page-wrap">Khi máy chủ thống kê được kết nối, tên hiển thị (hoặc nhãn ẩn danh) và thời gian tab hiển thị được gửi để lập thống kê học tập, cập nhật mỗi 30 giây.</p>
     <footer class="site-footer">
         <a class="brand footer-brand" href="#trang-chu" aria-label="Amory- Lập Trình, về đầu trang"><img class="brand-icon" src="favicon.svg" alt="" aria-hidden="true"><span>Amory- Lập Trình</span></a>
         <p>Được tạo để những khái niệm khó trở nên dễ hình dung hơn.</p>
         <a href="#trang-chu">Về đầu trang ↑</a>
     </footer>
+    <script src="../api-config.js"></script>
+    <script src="api-config.js"></script>
     <script src="file-javascript.js"></script>
 </body>
 </html>

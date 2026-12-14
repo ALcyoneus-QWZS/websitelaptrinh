@@ -5202,6 +5202,18 @@ let selectedAnswer = null;
 let answerLocked = false;
 let completedQuizResult = null;
 let quizResultSaved = false;
+const SHARED_API_URL = String(window.AMORY_API_URL || "").replace(/\/$/, "");
+
+async function sharedApi(path, options = {}) {
+    if (!SHARED_API_URL) throw new Error("Chưa cấu hình địa chỉ API dùng chung.");
+    const response = await fetch(`${SHARED_API_URL}${path}`, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Không kết nối được API.");
+    return data;
+}
 
 function loadLeaderboard() {
     try {
@@ -5224,8 +5236,8 @@ function loadLeaderboard() {
     }
 }
 
-function renderLeaderboard() {
-    const entries = loadLeaderboard()
+function renderLeaderboard(source = loadLeaderboard()) {
+    const entries = source
         .sort((first, second) => second.score - first.score || second.completedAt - first.completedAt)
         .slice(0, 10);
     leaderboardList.replaceChildren();
@@ -5239,7 +5251,9 @@ function renderLeaderboard() {
         rank.textContent = String(index + 1);
         const name = document.createElement("span");
         name.className = "leaderboard-name";
-        name.textContent = entry.name;
+        name.textContent = typeof entry.name === "string" && entry.name.trim()
+            ? entry.name.trim()
+            : "Người dùng ẩn danh";
         const score = document.createElement("strong");
         score.className = "leaderboard-score";
         score.textContent = `${entry.score}%`;
@@ -5248,25 +5262,29 @@ function renderLeaderboard() {
     });
 }
 
-function saveQuizScore() {
+async function saveQuizScore() {
     if (!completedQuizResult || quizResultSaved) return;
-    const entries = loadLeaderboard();
-    entries.push(completedQuizResult);
-    entries.sort((first, second) => second.score - first.score || second.completedAt - first.completedAt);
-
     try {
-        window.localStorage.setItem("amory-dsa-leaderboard-v1", JSON.stringify(entries.slice(0, 10)));
+        if (SHARED_API_URL) {
+            await sharedApi("/api/leaderboard", { method: "POST", body: JSON.stringify(completedQuizResult) });
+            renderLeaderboard(await sharedApi("/api/leaderboard"));
+        } else {
+            const entries = loadLeaderboard();
+            entries.push(completedQuizResult);
+            entries.sort((first, second) => second.score - first.score || second.completedAt - first.completedAt);
+            window.localStorage.setItem("amory-dsa-leaderboard-v1", JSON.stringify(entries.slice(0, 10)));
+            renderLeaderboard();
+        }
         quizResultSaved = true;
-        quizStorageStatus.textContent = "Kết quả đã được lưu vào bảng điểm trên thiết bị này.";
+        quizStorageStatus.textContent = SHARED_API_URL ? "Kết quả đã được lưu vào bảng xếp hạng chung." : "Kết quả đã lưu trên thiết bị này; chưa cấu hình API chung.";
         quizStorageStatus.classList.remove("is-warning");
         const saveButton = quizResult.querySelector("#quiz-save-score");
         saveButton.textContent = "Đã lưu kết quả";
         saveButton.disabled = true;
     } catch (error) {
-        quizStorageStatus.textContent = "Không thể lưu kết quả. Hãy cho phép lưu trữ cục bộ trong trình duyệt rồi thử lại.";
+        quizStorageStatus.textContent = error.message || "Không thể lưu kết quả.";
         quizStorageStatus.classList.add("is-warning");
     }
-    renderLeaderboard();
 }
 
 function clearSavedQuizScores() {
@@ -5368,8 +5386,21 @@ quizNext.addEventListener("click", () => {
     }
 
     const nameInput = document.querySelector("#player-name");
+    if (usageSession) {
+        usageSession.name = nameInput.value.trim().slice(0, 24);
+        const currentUsageSession = usageStats?.sessions.find((session) => session.id === usageSession.id);
+        if (currentUsageSession) {
+            currentUsageSession.name = usageSession.name;
+            try {
+                window.sessionStorage.setItem(USAGE_SESSION_KEY, JSON.stringify(usageSession));
+                saveUsageStats();
+            } catch (error) {
+                setUsageStorageError();
+            }
+        }
+    }
     completedQuizResult = {
-        name: nameInput.value.trim().slice(0, 24) || "Bạn học",
+        name: nameInput.value.trim().slice(0, 24) || "Người dùng ẩn danh",
         score: Math.round((correctAnswers / quizQuestions.length) * 100),
         completedAt: Date.now()
     };
@@ -5501,7 +5532,7 @@ reviewForm.addEventListener("change", (event) => {
     if (event.target.name === "rating") syncReviewStars();
 });
 
-reviewForm.addEventListener("submit", (event) => {
+reviewForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const formData = new FormData(reviewForm);
     const rating = Number(formData.get("rating"));
@@ -5512,17 +5543,32 @@ reviewForm.addEventListener("submit", (event) => {
         return;
     }
 
-    const entries = loadReviews();
-    entries.unshift({
-        name: String(formData.get("name") || "").trim().slice(0, 24) || "Bạn học",
+    const newEntry = {
+        name: String(formData.get("name") || "").trim().slice(0, 24) || "Người dùng ẩn danh",
         rating,
         comment: comment.slice(0, 500),
         createdAt: Date.now()
-    });
+    };
+    if (SHARED_API_URL) {
+        try {
+            await sharedApi("/api/reviews", { method: "POST", body: JSON.stringify(newEntry) });
+            reviewStatus.textContent = "Cảm ơn bạn! Bình luận đã được chia sẻ với mọi người.";
+            reviewStatus.classList.remove("is-warning");
+            reviewForm.reset();
+            syncReviewStars();
+            renderReviews(await sharedApi("/api/reviews"));
+        } catch (error) {
+            reviewStatus.textContent = error.message || "Không thể gửi bình luận.";
+            reviewStatus.classList.add("is-warning");
+        }
+        return;
+    }
+    const entries = loadReviews();
+    entries.unshift(newEntry);
     const savedEntries = entries.slice(0, MAX_SAVED_REVIEWS);
     try {
         window.localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(savedEntries));
-        reviewStatus.textContent = "Cảm ơn bạn! Đánh giá đã được lưu trên thiết bị này.";
+        reviewStatus.textContent = "Cảm ơn bạn! Đánh giá đã lưu trên thiết bị này; chưa cấu hình API chung.";
         reviewStatus.classList.remove("is-warning");
         reviewForm.reset();
         syncReviewStars();
@@ -5533,12 +5579,296 @@ reviewForm.addEventListener("submit", (event) => {
     }
 });
 
+const USAGE_STATS_KEY = "amory-dsa-usage-v1";
+const USAGE_SESSION_KEY = "amory-dsa-usage-session-v1";
+const USAGE_SESSION_TIMEOUT_MS = 30 * 60 * 1000;
+const USAGE_SESSION_HISTORY_LIMIT = 5000;
+const usageVisitCount = document.querySelector("#usage-visit-count");
+const usageActiveTime = document.querySelector("#usage-active-time");
+const usageReportStatus = document.querySelector("#usage-report-status");
+const usageExportButton = document.querySelector("#usage-export-csv");
+let usageStats = null;
+let usageSession = null;
+let usageActiveSince = null;
+let usageLastFlushAt = 0;
+
+function createEmptyUsageStats() {
+    return { version: 1, totalVisits: 0, totalActiveMs: 0, sessions: [], historyTruncated: false };
+}
+
+function loadUsageStats() {
+    const stored = window.localStorage.getItem(USAGE_STATS_KEY);
+    if (!stored) return createEmptyUsageStats();
+
+    const parsed = JSON.parse(stored);
+    if (
+        !parsed ||
+        parsed.version !== 1 ||
+        !Number.isSafeInteger(parsed.totalVisits) ||
+        parsed.totalVisits < 0 ||
+        !Number.isFinite(parsed.totalActiveMs) ||
+        parsed.totalActiveMs < 0 ||
+        !Array.isArray(parsed.sessions) ||
+        parsed.totalVisits < parsed.sessions.length ||
+        typeof parsed.historyTruncated !== "boolean"
+    ) {
+        throw new Error("Dữ liệu thống kê sử dụng không đúng định dạng.");
+    }
+    const sessionsAreValid = parsed.sessions.every((session) =>
+        session &&
+        typeof session.id === "string" &&
+        Number.isSafeInteger(session.startedAt) &&
+        Number.isSafeInteger(session.lastActiveAt) &&
+        Number.isFinite(session.durationMs) &&
+        session.durationMs >= 0 &&
+        (session.isVisible === undefined || typeof session.isVisible === "boolean")
+    );
+    if (!sessionsAreValid) throw new Error("Lịch sử phiên thống kê không đúng định dạng.");
+    parsed.sessions.forEach((session) => {
+        if (session.isVisible === undefined) session.isVisible = false;
+    });
+    return parsed;
+}
+
+function saveUsageStats() {
+    window.localStorage.setItem(USAGE_STATS_KEY, JSON.stringify(usageStats));
+}
+
+async function syncUsageSession() {
+    const apiUrl = String(window.AMORY_API_URL || "").replace(/\/$/, "");
+    if (!apiUrl || !usageSession || !usageStats) return;
+    const current = usageStats.sessions.find((session) => session.id === usageSession.id);
+    if (!current) return;
+    try {
+        const response = await fetch(`${apiUrl}/api/usage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                id: current.id,
+                name: current.name || document.querySelector("#player-name")?.value.trim().slice(0, 24) || "",
+                startedAt: current.startedAt,
+                lastActiveAt: current.lastActiveAt,
+                durationMs: current.durationMs,
+                isVisible: current.isVisible === true
+            }),
+            keepalive: true
+        });
+        if (!response.ok) throw new Error("API rejected usage heartbeat");
+    } catch (error) {
+        // Local tracking continues when the shared API is temporarily unavailable.
+    }
+}
+
+function formatUsageDuration(milliseconds) {
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (hours) return `${hours} giờ ${minutes} phút`;
+    if (minutes) return `${minutes} phút ${seconds} giây`;
+    return `${seconds} giây`;
+}
+
+function renderUsageStats() {
+    if (!usageStats || !usageVisitCount || !usageActiveTime) return;
+    const activeElapsed = usageActiveSince === null ? 0 : performance.now() - usageActiveSince;
+    usageVisitCount.textContent = usageStats.totalVisits.toLocaleString("vi-VN");
+    usageActiveTime.textContent = formatUsageDuration(usageStats.totalActiveMs + activeElapsed);
+}
+
+function setUsageStorageError() {
+    usageActiveSince = null;
+    if (usageReportStatus) {
+        usageReportStatus.textContent = "Không thể lưu số liệu trong trình duyệt này. Hãy kiểm tra quyền lưu trữ.";
+        usageReportStatus.classList.add("is-warning");
+    }
+    if (usageExportButton) usageExportButton.disabled = true;
+}
+
+function createUsageSession(now) {
+    usageStats = loadUsageStats();
+    usageSession = {
+        id: `${now}-${Math.random().toString(36).slice(2)}`,
+        name: document.querySelector("#player-name")?.value.trim().slice(0, 24) || "",
+        startedAt: now,
+        lastActiveAt: now,
+        durationMs: 0,
+        isVisible: document.visibilityState === "visible"
+    };
+    usageStats.totalVisits += 1;
+    usageStats.sessions.push(usageSession);
+    if (usageStats.sessions.length > USAGE_SESSION_HISTORY_LIMIT) {
+        usageStats.sessions.shift();
+        usageStats.historyTruncated = true;
+    }
+    window.sessionStorage.setItem(USAGE_SESSION_KEY, JSON.stringify(usageSession));
+    saveUsageStats();
+    syncUsageSession();
+}
+
+function updateUsageSessionVisibility(isVisible) {
+    usageStats = loadUsageStats();
+    const currentSession = usageStats.sessions.find((session) => session.id === usageSession.id);
+    if (!currentSession) throw new Error("Không tìm thấy phiên thống kê hiện tại.");
+    currentSession.isVisible = isVisible;
+    currentSession.lastActiveAt = Date.now();
+    usageSession.isVisible = isVisible;
+    usageSession.lastActiveAt = currentSession.lastActiveAt;
+    window.sessionStorage.setItem(USAGE_SESSION_KEY, JSON.stringify(usageSession));
+    saveUsageStats();
+}
+
+function flushUsageTime() {
+    if (!usageStats || !usageSession || usageActiveSince === null) return;
+    const now = performance.now();
+    const elapsed = Math.floor(now - usageActiveSince);
+    if (elapsed < 1) return;
+
+    try {
+        usageStats = loadUsageStats();
+        const currentSession = usageStats.sessions.find((session) => session.id === usageSession.id);
+        if (!currentSession) throw new Error("Không tìm thấy phiên thống kê hiện tại.");
+        currentSession.durationMs += elapsed;
+        currentSession.lastActiveAt = Date.now();
+        currentSession.isVisible = document.visibilityState === "visible";
+        usageStats.totalActiveMs += elapsed;
+        usageSession.lastActiveAt = currentSession.lastActiveAt;
+        usageSession.isVisible = currentSession.isVisible;
+        window.sessionStorage.setItem(USAGE_SESSION_KEY, JSON.stringify(usageSession));
+        saveUsageStats();
+        usageActiveSince = now;
+        usageLastFlushAt = Date.now();
+        renderUsageStats();
+    } catch (error) {
+        setUsageStorageError();
+    }
+}
+
+function exportUsageStats() {
+    flushUsageTime();
+    if (!usageStats || !usageExportButton || usageExportButton.disabled) return;
+    try {
+        const escapeCsv = (value) => `"${String(value).replace(/"/g, '""')}"`;
+        const rows = [
+            ["loai", "so_luot_truy_cap", "bat_dau_utc", "thoi_gian_su_dung_giay"],
+            ["tong", usageStats.totalVisits, "", (usageStats.totalActiveMs / 1000).toFixed(1)],
+            ...usageStats.sessions.map((session) => [
+                "phien",
+                "",
+                new Date(session.startedAt).toISOString(),
+                (session.durationMs / 1000).toFixed(1)
+            ])
+        ];
+        const csv = `\uFEFF${rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n")}`;
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `thong-ke-truy-cap-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (usageReportStatus) {
+            usageReportStatus.textContent = usageStats.historyTruncated
+                ? "Đã tải CSV; báo cáo phiên gồm tối đa 5.000 lượt gần nhất. Số tổng vẫn đầy đủ trên thiết bị này."
+                : "Đã tải CSV. Số liệu chỉ thuộc trình duyệt và thiết bị này.";
+        }
+    } catch (error) {
+        if (usageReportStatus) {
+            usageReportStatus.textContent = "Không thể tạo báo cáo CSV trong trình duyệt này.";
+            usageReportStatus.classList.add("is-warning");
+        }
+    }
+}
+
+try {
+    usageStats = loadUsageStats();
+    const now = Date.now();
+    const storedSession = window.sessionStorage.getItem(USAGE_SESSION_KEY);
+    const previousSession = storedSession ? JSON.parse(storedSession) : null;
+    const matchingSession = previousSession && usageStats.sessions.find((session) => session.id === previousSession.id);
+    if (
+        previousSession &&
+        matchingSession &&
+        now - previousSession.lastActiveAt <= USAGE_SESSION_TIMEOUT_MS
+    ) {
+        usageSession = matchingSession;
+    } else {
+        createUsageSession(now);
+    }
+    updateUsageSessionVisibility(document.visibilityState === "visible");
+    if (document.visibilityState === "visible") usageActiveSince = performance.now();
+    usageLastFlushAt = now;
+    renderUsageStats();
+    if (usageExportButton) usageExportButton.addEventListener("click", exportUsageStats);
+    window.setInterval(() => {
+        if (usageActiveSince !== null && Date.now() - usageLastFlushAt >= 10000) flushUsageTime();
+        renderUsageStats();
+    }, 1000);
+    window.setInterval(syncUsageSession, 30000);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+            flushUsageTime();
+            usageActiveSince = null;
+            try {
+                updateUsageSessionVisibility(false);
+                syncUsageSession();
+            } catch (error) {
+                setUsageStorageError();
+            }
+            return;
+        }
+        try {
+            if (Date.now() - usageSession.lastActiveAt > USAGE_SESSION_TIMEOUT_MS) createUsageSession(Date.now());
+            updateUsageSessionVisibility(true);
+            syncUsageSession();
+            usageActiveSince = performance.now();
+            renderUsageStats();
+        } catch (error) {
+            setUsageStorageError();
+        }
+    });
+    window.addEventListener("pagehide", () => {
+        flushUsageTime();
+        usageActiveSince = null;
+        try {
+            updateUsageSessionVisibility(false);
+            syncUsageSession();
+        } catch (error) {
+            setUsageStorageError();
+        }
+    });
+    window.addEventListener("pageshow", (event) => {
+        if (!event.persisted || document.visibilityState !== "visible") return;
+        try {
+            if (Date.now() - usageSession.lastActiveAt > USAGE_SESSION_TIMEOUT_MS) createUsageSession(Date.now());
+            updateUsageSessionVisibility(true);
+            usageActiveSince = performance.now();
+            usageLastFlushAt = Date.now();
+            renderUsageStats();
+        } catch (error) {
+            setUsageStorageError();
+        }
+    });
+    window.addEventListener("storage", (event) => {
+        if (event.key !== USAGE_STATS_KEY) return;
+        try {
+            usageStats = loadUsageStats();
+            renderUsageStats();
+        } catch (error) {
+            setUsageStorageError();
+        }
+    });
+} catch (error) {
+    usageStats = null;
+    setUsageStorageError();
+}
+
 const shareMenu = document.querySelector("#share-menu");
 const shareNativeButton = document.querySelector("#share-native");
 const copyShareLinkButton = document.querySelector("#copy-share-link");
 const shareStatus = document.querySelector("#share-status");
 const shareQrCode = document.querySelector("#share-qr-code");
 const shareQrStatus = document.querySelector("#share-qr-status");
+const downloadShareQrButton = document.querySelector("#download-share-qr");
 let shareQrUrl = "";
 let qrCodeLibraryPromise = null;
 
@@ -5597,12 +5927,14 @@ async function renderShareQrCode() {
         url = getShareUrl();
     } catch (error) {
         shareQrCode.replaceChildren();
+        downloadShareQrButton.hidden = true;
         shareQrStatus.textContent = error.message || String(error);
         return;
     }
     if (url === shareQrUrl) return;
 
     shareQrCode.replaceChildren();
+    downloadShareQrButton.hidden = true;
     shareQrUrl = "";
     shareQrStatus.textContent = "Đang tạo mã QR...";
     try {
@@ -5616,12 +5948,33 @@ async function renderShareQrCode() {
             correctLevel: QRCode.CorrectLevel.M
         });
         shareQrUrl = url;
+        downloadShareQrButton.hidden = false;
         shareQrStatus.textContent = "Quét mã bằng điện thoại để mở website.";
     } catch (error) {
         shareQrCode.replaceChildren();
+        downloadShareQrButton.hidden = true;
         shareQrStatus.textContent = `Không thể tạo mã QR: ${error.message || String(error)}`;
     }
 }
+
+downloadShareQrButton.addEventListener("click", () => {
+    const canvas = shareQrCode.querySelector("canvas");
+    const image = shareQrCode.querySelector("img");
+    let imageUrl;
+    if (canvas) {
+        imageUrl = canvas.toDataURL("image/png");
+    } else if (image?.src) {
+        imageUrl = image.src;
+    } else {
+        shareQrStatus.textContent = "Mã QR chưa sẵn sàng để tải.";
+        return;
+    }
+
+    const link = document.createElement("a");
+    link.href = imageUrl;
+    link.download = "ma-qr-lien-ket-website.png";
+    link.click();
+});
 
 function setSharePlatformLinks() {
     let url;
@@ -5705,4 +6058,19 @@ copyShareLinkButton.addEventListener("click", async () => {
 
 renderLeaderboard();
 renderReviews(loadReviews());
+if (SHARED_API_URL) {
+    Promise.all([sharedApi("/api/leaderboard"), sharedApi("/api/reviews")])
+        .then(([scores, reviews]) => {
+            renderLeaderboard(scores);
+            renderReviews(reviews);
+            quizStorageStatus.textContent = "Đang dùng bảng xếp hạng chung.";
+            reviewStatus.textContent = "Bình luận được chia sẻ công khai.";
+        })
+        .catch((error) => {
+            quizStorageStatus.textContent = `Không tải được bảng xếp hạng chung: ${error.message}`;
+            reviewStatus.textContent = `Không tải được bình luận chung: ${error.message}`;
+            quizStorageStatus.classList.add("is-warning");
+            reviewStatus.classList.add("is-warning");
+        });
+}
 resetModel();

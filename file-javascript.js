@@ -455,18 +455,31 @@ for end in range(len(values) - 1, 0, -1):
         if values[index] > values[index + 1]:
             values[index], values[index + 1] = values[index + 1], values[index]
 print(values)`,
-        "binary-search": `values = [3, 7, 11, 16, 22, 29, 34, 41, 58]
+        "binary-search": `def lower_bound(values, target):
+    low, high = 0, len(values)
+    while low < high:
+        middle = (low + high) // 2
+        if values[middle] < target: low = middle + 1
+        else: high = middle
+    return low
+
+def upper_bound(values, target):
+    low, high = 0, len(values)
+    while low < high:
+        middle = (low + high) // 2
+        if values[middle] <= target: low = middle + 1
+        else: high = middle
+    return low
+
+def binary_search(values, target):
+    index = lower_bound(values, target)
+    return index < len(values) and values[index] == target
+
+values = [3, 7, 10, 14, 18, 22, 27, 31, 35]
 target = 22
-low, high = 0, len(values) - 1
-while low <= high:
-    middle = (low + high) // 2
-    if values[middle] == target:
-        print("Found at", middle)
-        break
-    if values[middle] < target:
-        low = middle + 1
-    else:
-        high = middle - 1`,
+print("lower_bound:", lower_bound(values, target))
+print("upper_bound:", upper_bound(values, target))
+print("binary_search:", binary_search(values, target))`,
         "merge-sort": `def merge_sort(values):
     if len(values) < 2:
         return values
@@ -506,6 +519,18 @@ while frontier:
             seen.add(neighbor)
             frontier.append(neighbor)
 print(order)`,
+        kruskal: `edges = [(1, "A", "C"), (2, "C", "F"), (3, "B", "E"), (4, "A", "B"), (5, "E", "F"), (6, "B", "D"), (7, "C", "E")]
+parent = {v: v for v in "ABCDEF"}
+def find(x):
+    if parent[x] != x: parent[x] = find(parent[x])
+    return parent[x]
+total, chosen = 0, []
+for weight, u, v in sorted(edges):
+    ru, rv = find(u), find(v)
+    if ru != rv:
+        parent[ru] = rv
+        chosen.append((u, v, weight)); total += weight
+print("MST:", chosen, "total:", total)`,
         "hash-table": `buckets = [[] for _ in range(5)]
 for key in [12, 7, 17, 22]:
     buckets[key % 5].append(key)  # chaining
@@ -616,16 +641,18 @@ int main() {
             if (values[i] > values[i + 1]) std::swap(values[i], values[i + 1]);
     for (int value : values) std::cout << value << " ";
 }`,
-        "binary-search": `#include <iostream>
+        "binary-search": `#include <algorithm>
+#include <iostream>
 #include <vector>
 int main() {
-    std::vector<int> values{3, 7, 11, 16, 22, 29, 34, 41, 58};
-    int target = 22, low = 0, high = values.size() - 1;
-    while (low <= high) {
-        int mid = low + (high - low) / 2;
-        if (values[mid] == target) { std::cout << "Found at " << mid; break; }
-        if (values[mid] < target) low = mid + 1; else high = mid - 1;
-    }
+    std::vector<int> values{3, 7, 10, 14, 18, 22, 27, 31, 35};
+    int target = 22;
+    auto first = std::lower_bound(values.begin(), values.end(), target);
+    auto after = std::upper_bound(values.begin(), values.end(), target);
+    bool found = std::binary_search(values.begin(), values.end(), target);
+    std::cout << "lower_bound: " << first - values.begin() << '\\n'
+              << "upper_bound: " << after - values.begin() << '\\n'
+              << std::boolalpha << "binary_search: " << found;
 }`,
         "merge-sort": `#include <algorithm>
 #include <iostream>
@@ -683,6 +710,20 @@ int main() {
             seen.push_back(next); frontier.push_back(next);
         }
     }
+}`,
+        kruskal: `#include <algorithm>
+#include <iostream>
+#include <numeric>
+#include <vector>
+struct Edge { int u, v, w; };
+int main() {
+    std::vector<Edge> e{{0,2,1},{2,5,2},{1,4,3},{0,1,4},{4,5,5},{1,3,6},{2,4,7}};
+    std::sort(e.begin(), e.end(), [](auto a, auto b){ return a.w < b.w; });
+    std::vector<int> p(6); std::iota(p.begin(), p.end(), 0);
+    auto find = [&](auto&& self, int x) -> int { return p[x] == x ? x : p[x] = self(self, p[x]); };
+    int total = 0, count = 0;
+    for (auto edge : e) { int a=find(find,edge.u), b=find(find,edge.v); if (a != b) { p[a]=b; total+=edge.w; ++count; std::cout<<edge.u<<'-'<<edge.v<<' '; if(count==5) break; } }
+    std::cout << "total=" << total;
 }`,
         "hash-table": `#include <iostream>
 #include <algorithm>
@@ -805,15 +846,24 @@ class Main {
     System.out.println(Arrays.toString(values));
     }
 }`,
-    "binary-search": `class Main {
-    public static void main(String[] args) {
-    int[] values = {3, 7, 11, 16, 22, 29, 34, 41, 58};
-    int target = 22, low = 0, high = values.length - 1;
-    while (low <= high) {
-        int middle = low + (high - low) / 2;
-        if (values[middle] == target) { System.out.println("Found at " + middle); break; }
-        if (values[middle] < target) low = middle + 1; else high = middle - 1;
+    "binary-search": `import java.util.Arrays;
+class Main {
+    static int lowerBound(int[] a, int x) {
+        int low = 0, high = a.length;
+        while (low < high) { int mid = low + (high - low) / 2; if (a[mid] < x) low = mid + 1; else high = mid; }
+        return low;
     }
+    static int upperBound(int[] a, int x) {
+        int low = 0, high = a.length;
+        while (low < high) { int mid = low + (high - low) / 2; if (a[mid] <= x) low = mid + 1; else high = mid; }
+        return low;
+    }
+    static boolean binarySearch(int[] a, int x) { int i = lowerBound(a, x); return i < a.length && a[i] == x; }
+    public static void main(String[] args) {
+        int[] a = {3, 7, 10, 14, 18, 22, 27, 31, 35}; int x = 22;
+        System.out.println("lower_bound: " + lowerBound(a, x));
+        System.out.println("upper_bound: " + upperBound(a, x));
+        System.out.println("binary_search: " + binarySearch(a, x));
     }
 }`,
     "merge-sort": `import java.util.Arrays;
@@ -878,6 +928,17 @@ class Main {
         }
     }
     System.out.println(order);
+    }
+}`,
+    kruskal: `import java.util.*;
+class Main {
+    static int find(int[] p, int x) { if (p[x] != x) p[x] = find(p, p[x]); return p[x]; }
+    public static void main(String[] args) {
+        int[][] edges = {{0,2,1},{2,5,2},{1,4,3},{0,1,4},{4,5,5},{1,3,6},{2,4,7}};
+        Arrays.sort(edges, Comparator.comparingInt(e -> e[2]));
+        int[] parent = {0,1,2,3,4,5}; int total = 0, count = 0;
+        for (int[] e : edges) { int a=find(parent,e[0]), b=find(parent,e[1]); if(a!=b) { parent[a]=b; total+=e[2]; count++; System.out.println(e[0]+"-"+e[1]+" w="+e[2]); if(count==5) break; } }
+        System.out.println("total=" + total);
     }
 }`,
     "hash-table": `import java.util.*;
@@ -1003,16 +1064,23 @@ begin
 end.`,
     "binary-search": `{$mode objfpc}
 program BinarySearch;
-const Values: array[0..8] of Integer = (3, 7, 11, 16, 22, 29, 34, 41, 58);
-var LowIndex, HighIndex, Middle, Target: Integer;
+type TIntArray = array[0..8] of Integer;
+const Values: TIntArray = (3, 7, 10, 14, 18, 22, 27, 31, 35);
+function LowerBound(const A: TIntArray; N, X: Integer): Integer;
+var L, R, M: Integer;
+begin L := 0; R := N; while L < R do begin M := L + (R-L) div 2; if A[M] < X then L := M+1 else R := M; end; LowerBound := L; end;
+function UpperBound(const A: TIntArray; N, X: Integer): Integer;
+var L, R, M: Integer;
+begin L := 0; R := N; while L < R do begin M := L + (R-L) div 2; if A[M] <= X then L := M+1 else R := M; end; UpperBound := L; end;
+function BinarySearch(const A: TIntArray; N, X: Integer): Boolean;
+var I: Integer;
+begin I := LowerBound(A, N, X); BinarySearch := (I < N) and (A[I] = X); end;
+var Target: Integer;
 begin
-  Target := 22; LowIndex := Low(Values); HighIndex := High(Values);
-  while LowIndex <= HighIndex do begin
-    Middle := LowIndex + (HighIndex - LowIndex) div 2;
-    if Values[Middle] = Target then begin WriteLn('Found at ', Middle); Break; end;
-    if Values[Middle] < Target then LowIndex := Middle + 1
-    else HighIndex := Middle - 1;
-  end;
+  Target := 22;
+  WriteLn('lower_bound: ', LowerBound(Values, 9, Target));
+  WriteLn('upper_bound: ', UpperBound(Values, 9, Target));
+  WriteLn('binary_search: ', BinarySearch(Values, 9, Target));
 end.`,
     "merge-sort": `{$mode objfpc}
 program MergeSort;
@@ -2033,6 +2101,13 @@ function getSimulationCodeLineIndex() {
             );
     }
 
+    if (activeModel === "kruskal") {
+        if (!kruskalState.steps) return null;
+        return kruskalState.rejected.includes(kruskalState.current)
+            ? findSimulationCodeLine("if ru != rv:", "if (a != b)", "if(a!=b)")
+            : findSimulationCodeLine("parent[ru] = rv", "p[a]=b", "parent[a]=b");
+    }
+
     if (activeModel === "hash-table") {
         if (!lastHashAction) return null;
         return lastHashAction === "insert"
@@ -2449,6 +2524,15 @@ const modelInfo = {
         label: "ĐỒ THỊ 3D · ĐIỂM BẮT ĐẦU A",
         formula: "BFS: queue · DFS: <span class=\"code-accent\">stack</span>;"
     },
+    kruskal: {
+        title: "Kruskal.<br><span>Nối các thành phần với chi phí nhỏ nhất.</span>",
+        description: "Xét cạnh theo trọng số tăng dần; DSU bỏ qua cạnh tạo chu trình và giữ lại cây khung nhỏ nhất.",
+        idea: "Chọn cạnh nhẹ nhất nối hai thành phần khác nhau; tổng trọng số mẫu là 16.",
+        complexity: "O(E log E) thời gian · O(V) bộ nhớ",
+        resource: "#tai-nguyen",
+        label: "KRUSKAL · CÂY KHUNG NHỎ NHẤT",
+        formula: "edge(u,v): <span class=\"code-accent\">find(u) ≠ find(v)</span> → union;"
+    },
     pathfinding: {
         title: "Tìm đường trên lưới.<br><span>Đi tới đích, tránh vật cản.</span>",
         description: "So sánh BFS và A* trên lưới 9 × 9 được dựng nổi trong không gian 3D. Nhân vật trượt trên đường tìm được; bước chéo cập nhật cả hai tọa độ cùng lúc.",
@@ -2658,7 +2742,7 @@ let modelStepHistory = [];
 let bubbleFrames = [];
 let bubbleFrame = 0;
 const binarySearchValues = [3, 7, 10, 14, 18, 22, 27, 31, 35];
-let binarySearchState = { low: 0, high: binarySearchValues.length - 1, target: 22, checked: null, result: null, action: null, steps: 0 };
+let binarySearchState = { low: 0, high: binarySearchValues.length, target: 22, mode: "lower_bound", checked: null, result: null, action: null, steps: 0 };
 const mergeInput = [8, 3, 6, 2, 7, 1, 5, 4];
 let mergeState = { values: [...mergeInput], width: 1, history: [], steps: 0 };
 let graphMode = "bfs";
@@ -2674,6 +2758,11 @@ const graphPoints = [
 ];
 const graphEdges = [["A", "B"], ["A", "C"], ["B", "D"], ["B", "E"], ["C", "F"], ["E", "F"]];
 let graphState = { mode: "bfs", frontier: ["A"], visited: [], seen: ["A"], current: null, codeAction: null, steps: 0 };
+const kruskalEdges = [
+    { u: "A", v: "C", w: 1 }, { u: "C", v: "F", w: 2 }, { u: "B", v: "E", w: 3 },
+    { u: "A", v: "B", w: 4 }, { u: "E", v: "F", w: 5 }, { u: "B", v: "D", w: 6 }, { u: "C", v: "E", w: 7 }
+];
+let kruskalState = { index: 0, parent: ["A", "B", "C", "D", "E", "F"], chosen: [], rejected: [], current: null, total: 0, steps: 0 };
 const movementSize = 9;
 const movementStart = { row: 0, col: 0 };
 const movementGoal = { row: movementSize - 1, col: movementSize - 1 };
@@ -2806,16 +2895,16 @@ function makeSvgElement(name, attributes) {
 function renderBinarySearch() {
     const board = document.createElement("div");
     board.className = "binary-search-board";
-    const middle = binarySearchState.result === null
+    const middle = binarySearchState.result === null && binarySearchState.low < binarySearchState.high
         ? Math.floor((binarySearchState.low + binarySearchState.high) / 2)
         : binarySearchState.checked;
 
     binarySearchValues.forEach((value, index) => {
         const cell = document.createElement("div");
         cell.className = "search-cell";
-        if (index < binarySearchState.low || index > binarySearchState.high) cell.classList.add("is-eliminated");
+        if (index < binarySearchState.low || index >= binarySearchState.high) cell.classList.add("is-eliminated");
         if (index === middle && binarySearchState.result === null) cell.classList.add("is-active");
-        if (binarySearchState.result === "found" && index === binarySearchState.checked) cell.classList.add("is-found");
+        if (binarySearchState.mode === "binary_search" && binarySearchState.result === true && index === binarySearchState.low) cell.classList.add("is-found");
         const position = document.createElement("small");
         position.textContent = String(index);
         const number = document.createElement("strong");
@@ -2830,13 +2919,12 @@ function renderBinarySearch() {
         board.append(cell);
     });
     modelCanvas.replaceChildren(board);
-    setStepLabel(binarySearchState.steps, 4);
-    if (binarySearchState.result === "found") {
-        setStatus(`Đã tìm thấy ${binarySearchState.target} ở vị trí ${binarySearchState.checked}.`);
-    } else if (binarySearchState.result === "missing") {
-        setStatus(`Không tìm thấy ${binarySearchState.target} trong dãy.`);
+    setStepLabel(binarySearchState.steps, 5);
+    if (binarySearchState.result !== null) {
+        const value = binarySearchState.mode === "binary_search" ? (binarySearchState.result ? "true" : "false") : binarySearchState.result;
+        setStatus(`${binarySearchState.mode}(${binarySearchState.target}) = ${value}.`);
     } else {
-        setStatus(`Lấy giữa đoạn [${binarySearchState.low}, ${binarySearchState.high}]: so sánh ${binarySearchValues[middle]} với ${binarySearchState.target}.`);
+        setStatus(`Xét đoạn [${binarySearchState.low}, ${binarySearchState.high}): so sánh ${binarySearchValues[middle]} với ${binarySearchState.target}.`);
     }
 }
 
@@ -2971,6 +3059,35 @@ function renderGraph() {
         : `${graphState.mode.toUpperCase()} bắt đầu tại A. ${todo}: ${graphState.frontier.join(" → ")}.`);
     if (!graphState.frontier.length && graphState.visited.length === graphPoints.length) {
         setStatus(`Hoàn tất ${graphState.mode.toUpperCase()}! Thứ tự thăm: ${graphState.visited.join(" → ")}.`);
+    }
+}
+
+function renderKruskal() {
+    const svg = makeSvgElement("svg", { viewBox: "0 0 360 200", class: "graph-board", role: "img", "aria-label": "Mô phỏng thuật toán Kruskal" });
+    const pointById = Object.fromEntries(graphPoints.map((point) => [point.id, point]));
+    kruskalEdges.forEach((edge, index) => {
+        const a = pointById[edge.u], b = pointById[edge.v];
+        const selected = kruskalState.chosen.includes(index);
+        const rejected = kruskalState.rejected.includes(index);
+        const current = kruskalState.current === index;
+        const line = makeSvgElement("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: selected ? "#22c55e" : current ? (rejected ? "#ef4444" : "#f59e0b") : "#94a3b8", "stroke-width": selected || current ? 4 : 2, "stroke-dasharray": rejected ? "5 4" : "none" });
+        svg.append(line);
+        const weight = makeSvgElement("text", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 5, "text-anchor": "middle", fill: "#111827", "font-size": 12, "font-weight": 700 });
+        weight.textContent = String(edge.w);
+        svg.append(weight);
+    });
+    graphPoints.forEach((point) => {
+        const circle = makeSvgElement("circle", { cx: point.x, cy: point.y, r: 17, fill: "#fff", stroke: "#2563eb", "stroke-width": 3 });
+        const label = makeSvgElement("text", { x: point.x, y: point.y + 4, "text-anchor": "middle", fill: "#111827", "font-size": 12, "font-weight": 700 });
+        label.textContent = point.id; svg.append(circle, label);
+    });
+    modelCanvas.replaceChildren(svg);
+    setStepLabel(`${kruskalState.steps} cạnh · tổng ${kruskalState.total}`, null);
+    if (kruskalState.chosen.length === graphPoints.length - 1) setStatus(`Hoàn tất cây khung nhỏ nhất: ${kruskalState.total}. Cạnh được chọn: ${kruskalState.chosen.map((i) => `${kruskalEdges[i].u}${kruskalEdges[i].v}`).join(", ")}.`);
+    else if (kruskalState.current === null) setStatus("Sắp xếp các cạnh theo trọng số tăng dần. Nhấn từng bước để xét cạnh.");
+    else {
+        const edge = kruskalEdges[kruskalState.current];
+        setStatus(`${edge.u}—${edge.v} (w=${edge.w}): ${kruskalState.rejected.includes(kruskalState.current) ? "bỏ qua vì tạo chu trình" : "chọn để nối hai thành phần"}. Tổng hiện tại: ${kruskalState.total}.`);
     }
 }
 
@@ -4198,6 +4315,7 @@ function captureModelStepState() {
             visited: [...graphState.visited],
             seen: [...graphState.seen]
         },
+        kruskalState: { ...kruskalState, parent: [...kruskalState.parent], chosen: [...kruskalState.chosen], rejected: [...kruskalState.rejected] },
         movementState: {
             ...movementState,
             path: movementState.path.map((position) => ({ ...position })),
@@ -4244,6 +4362,7 @@ function restoreModelStepState(snapshot) {
         visited: [...snapshot.graphState.visited],
         seen: [...snapshot.graphState.seen]
     };
+    kruskalState = { ...snapshot.kruskalState, parent: [...snapshot.kruskalState.parent], chosen: [...snapshot.kruskalState.chosen], rejected: [...snapshot.kruskalState.rejected] };
     movementState = {
         ...snapshot.movementState,
         path: snapshot.movementState.path.map((position) => ({ ...position })),
@@ -4295,6 +4414,7 @@ function isModelComplete() {
     if (activeModel === "binary-search") return binarySearchState.result !== null;
     if (activeModel === "merge-sort") return mergeState.width >= mergeInput.length;
     if (activeModel === "graph") return graphState.frontier.length === 0;
+    if (activeModel === "kruskal") return kruskalState.chosen.length === graphPoints.length - 1 || kruskalState.index >= kruskalEdges.length;
     if (activeModel === "bst") return bstNext >= bstInsertions.length;
     if (activeModel === "dp") return dpNext > 10;
     if (activeModel === "binary") return binaryCount >= 2 ** binarySize;
@@ -4307,13 +4427,14 @@ function isModelComplete() {
 
 function renderModel() {
     syncSimulationCodeTemplate();
-    modelCanvas.classList.toggle("is-2d", isAdvancedModel());
+    modelCanvas.classList.toggle("is-2d", isAdvancedModel() || activeModel === "kruskal");
     if (activeModel === "bubble") renderBubble();
     if (activeModel === "binary-search") renderBinarySearch();
     if (activeModel === "merge-sort") renderMergeSort();
     if (activeModel === "stack") renderStack();
     if (activeModel === "queue") renderQueue();
     if (activeModel === "graph") renderGraph();
+    if (activeModel === "kruskal") renderKruskal();
     if (activeModel === "pathfinding") renderPathfinding();
     if (activeModel === "hash-table") renderHashTable();
     if (activeModel === "bst") renderBst();
@@ -4338,7 +4459,7 @@ function renderModelControls() {
             modelControls.innerHTML = "<p class=\"model-hint\">Mô phỏng 2D: dùng “Từng bước”, “Lùi bước” hoặc “Chạy tự động”; mã Python/C++ tương ứng hiển thị bên dưới.</p>";
         }
     } else if (activeModel === "binary-search") {
-        modelControls.innerHTML = "<label for=\"search-target\">Số cần tìm <input id=\"search-target\" type=\"number\" value=\"22\" min=\"0\" max=\"99\"></label><button class=\"control-button\" type=\"button\" data-action=\"apply-binary-search\">Đặt số cần tìm</button><p class=\"model-hint\">Dãy số mẫu đã sắp xếp tăng dần.</p>";
+        modelControls.innerHTML = "<label for=\"search-mode\">Hàm</label><select id=\"search-mode\"><option value=\"lower_bound\">lower_bound · vị trí đầu ≥ x</option><option value=\"upper_bound\">upper_bound · vị trí đầu &gt; x</option><option value=\"binary_search\">binary_search · có tồn tại?</option></select><label for=\"search-target\">Giá trị x <input id=\"search-target\" type=\"number\" value=\"22\" min=\"0\" max=\"99\"></label><button class=\"control-button\" type=\"button\" data-action=\"apply-binary-search\">Chạy hàm</button><p class=\"model-hint\">Dãy đã sắp xếp tăng dần. Đoạn tìm kiếm là [L, R).</p>";
     } else if (activeModel === "stack") {
         modelControls.innerHTML = "<label for=\"stack-value\">Giá trị <input id=\"stack-value\" type=\"number\" value=\"9\" min=\"-999\" max=\"999\"></label><button class=\"control-button\" type=\"button\" data-list-action=\"push\">Push · thêm đỉnh</button><button class=\"control-button\" type=\"button\" data-list-action=\"pop\">Pop · lấy đỉnh</button><p class=\"model-hint\">Phần tử trên cùng được lấy ra trước (LIFO).</p>";
     } else if (activeModel === "queue") {
@@ -4346,6 +4467,8 @@ function renderModelControls() {
     } else if (activeModel === "graph") {
         modelControls.innerHTML = "<label for=\"graph-mode\">Cách duyệt</label><select id=\"graph-mode\"><option value=\"bfs\">BFS · hàng đợi</option><option value=\"dfs\">DFS · ngăn xếp</option></select><p class=\"model-hint\">Bắt đầu từ đỉnh A; nhấn từng bước để theo dõi.</p>";
         modelControls.querySelector("#graph-mode").value = graphMode;
+    } else if (activeModel === "kruskal") {
+        modelControls.innerHTML = "<p class=\"model-hint\">Đồ thị mẫu có 6 đỉnh và 7 cạnh có trọng số. Cạnh được xét theo thứ tự tăng dần; cạnh xanh thuộc cây khung, cạnh nét đứt bị loại do tạo chu trình.</p>";
     } else if (activeModel === "pathfinding") {
         modelControls.innerHTML = "<label for=\"movement-algorithm\">Thuật toán</label><select id=\"movement-algorithm\"><option value=\"bfs\">BFS · tìm theo lớp</option><option value=\"astar\">A* · có heuristic</option></select><p class=\"model-hint\">Cho phép đi 8 hướng; vật cản không thể đi xuyên qua. Chạy tự động để xem nhân vật trượt trên lộ trình.</p>";
         modelControls.querySelector("#movement-algorithm").value = movementAlgorithm;
@@ -4384,7 +4507,7 @@ function resetModel() {
         bubbleFrame = 0;
     }
     if (activeModel === "binary-search") {
-        binarySearchState = { low: 0, high: binarySearchValues.length - 1, target: 22, checked: null, result: null, action: null, steps: 0 };
+        binarySearchState = { low: 0, high: binarySearchValues.length, target: 22, mode: "lower_bound", checked: null, result: null, action: null, steps: 0 };
     }
     if (activeModel === "merge-sort") {
         mergeState = { values: [...mergeInput], width: 1, history: [{ values: [...mergeInput], width: 0 }], steps: 0 };
@@ -4392,6 +4515,7 @@ function resetModel() {
     if (activeModel === "stack") stackValues = [12, 7, 4];
     if (activeModel === "queue") queueValues = [4, 8, 12];
     if (activeModel === "graph") graphState = { mode: graphMode, frontier: ["A"], visited: [], seen: ["A"], current: null, codeAction: null, steps: 0 };
+    if (activeModel === "kruskal") kruskalState = { index: 0, parent: ["A", "B", "C", "D", "E", "F"], chosen: [], rejected: [], current: null, total: 0, steps: 0 };
     if (activeModel === "pathfinding") {
         movementState = {
             phase: "idle",
@@ -4446,7 +4570,7 @@ function resetModel() {
     modelResource.href = info.resource;
     modelProblemLabel.textContent = info.label;
     modelFormula.innerHTML = info.formula;
-    modelDimensionLabel.textContent = isAdvancedModel() ? "MÔ PHỎNG 2D TƯƠNG TÁC" : "MÔ HÌNH 3D TƯƠNG TÁC";
+    modelDimensionLabel.textContent = isAdvancedModel() || activeModel === "kruskal" ? "MÔ PHỎNG 2D TƯƠNG TÁC" : "MÔ HÌNH 3D TƯƠNG TÁC";
     renderModelControls();
     setStatus(activeModel === "linked-list" ? "Chọn một thao tác để thay đổi liên kết giữa các nút." : "Mô hình đã sẵn sàng. Bắt đầu hoặc đi từng bước.");
     renderModel();
@@ -4470,22 +4594,30 @@ function stepModel() {
     }
     if (activeModel === "bubble" && bubbleFrame < bubbleFrames.length - 1) bubbleFrame += 1;
     if (activeModel === "binary-search" && binarySearchState.result === null) {
+        if (binarySearchState.low >= binarySearchState.high) {
+            const index = binarySearchState.low;
+            binarySearchState.result = binarySearchState.mode === "binary_search"
+                ? index < binarySearchValues.length && binarySearchValues[index] === binarySearchState.target
+                : index;
+            binarySearchState.action = "done";
+            renderModel();
+            return;
+        }
         const middle = Math.floor((binarySearchState.low + binarySearchState.high) / 2);
         binarySearchState.checked = middle;
         binarySearchState.steps += 1;
-        if (binarySearchValues[middle] === binarySearchState.target) {
-            binarySearchState.result = "found";
-            binarySearchState.action = "found";
-        } else if (binarySearchValues[middle] < binarySearchState.target) {
+        const moveRight = binarySearchState.mode === "upper_bound"
+            ? binarySearchValues[middle] <= binarySearchState.target
+            : binarySearchValues[middle] < binarySearchState.target;
+        if (moveRight) {
             binarySearchState.low = middle + 1;
             binarySearchState.action = "move-low";
         } else {
-            binarySearchState.high = middle - 1;
+            binarySearchState.high = middle;
             binarySearchState.action = "move-high";
         }
-        if (binarySearchState.low > binarySearchState.high && binarySearchState.result === null) {
-            binarySearchState.result = "missing";
-        }
+        renderModel();
+        return;
     }
     if (activeModel === "merge-sort" && mergeState.width < mergeInput.length) {
         const width = mergeState.width;
@@ -4509,6 +4641,24 @@ function stepModel() {
             graphState.seen.push(neighbor);
             graphState.frontier.push(neighbor);
         });
+    }
+    if (activeModel === "kruskal" && !isModelComplete()) {
+        const index = kruskalState.index++;
+        const edge = kruskalEdges[index];
+        const find = (vertex) => {
+            let root = vertex;
+            while (kruskalState.parent["ABCDEF".indexOf(root)] !== root) root = kruskalState.parent["ABCDEF".indexOf(root)];
+            return root;
+        };
+        kruskalState.current = index;
+        const rootU = find(edge.u), rootV = find(edge.v);
+        if (rootU === rootV) kruskalState.rejected.push(index);
+        else {
+            kruskalState.parent["ABCDEF".indexOf(rootU)] = rootV;
+            kruskalState.chosen.push(index);
+            kruskalState.total += edge.w;
+        }
+        kruskalState.steps += 1;
     }
     if (activeModel === "pathfinding") {
         if (movementState.phase === "idle") {
@@ -4686,13 +4836,14 @@ modelControls.addEventListener("click", (event) => {
     }
     if (actionButton.dataset.action === "apply-binary-search") {
         const targetInput = modelControls.querySelector("#search-target");
+        const mode = modelControls.querySelector("#search-mode").value;
         const target = Number(targetInput.value);
         if (!targetInput.value.trim() || !Number.isInteger(target) || target < 0 || target > 99) {
             setStatus("Nhập một số nguyên từ 0 đến 99.");
             return;
         }
         modelStepHistory = [];
-        binarySearchState = { low: 0, high: binarySearchValues.length - 1, target, checked: null, result: null, action: null, steps: 0 };
+        binarySearchState = { low: 0, high: binarySearchValues.length, target, mode, checked: null, result: null, action: null, steps: 0 };
         renderModel();
     }
     if (actionButton.dataset.action === "insert-hash" || actionButton.dataset.action === "find-hash") {
@@ -5561,6 +5712,18 @@ let selectedAnswer = null;
 let answerLocked = false;
 let completedQuizResult = null;
 let quizResultSaved = false;
+const SHARED_API_URL = String(window.AMORY_API_URL || "").replace(/\/$/, "");
+
+async function sharedApi(path, options = {}) {
+    if (!SHARED_API_URL) throw new Error("Chưa cấu hình địa chỉ API dùng chung.");
+    const response = await fetch(`${SHARED_API_URL}${path}`, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Không kết nối được API.");
+    return data;
+}
 
 function loadLeaderboard() {
     try {
@@ -5583,8 +5746,8 @@ function loadLeaderboard() {
     }
 }
 
-function renderLeaderboard() {
-    const entries = loadLeaderboard()
+function renderLeaderboard(source = loadLeaderboard()) {
+    const entries = source
         .sort((first, second) => second.score - first.score || second.completedAt - first.completedAt)
         .slice(0, 10);
     leaderboardList.replaceChildren();
@@ -5598,7 +5761,9 @@ function renderLeaderboard() {
         rank.textContent = String(index + 1);
         const name = document.createElement("span");
         name.className = "leaderboard-name";
-        name.textContent = entry.name;
+        name.textContent = typeof entry.name === "string" && entry.name.trim()
+            ? entry.name.trim()
+            : "Người dùng ẩn danh";
         const score = document.createElement("strong");
         score.className = "leaderboard-score";
         score.textContent = `${entry.score}%`;
@@ -5607,25 +5772,29 @@ function renderLeaderboard() {
     });
 }
 
-function saveQuizScore() {
+async function saveQuizScore() {
     if (!completedQuizResult || quizResultSaved) return;
-    const entries = loadLeaderboard();
-    entries.push(completedQuizResult);
-    entries.sort((first, second) => second.score - first.score || second.completedAt - first.completedAt);
-
     try {
-        window.localStorage.setItem("amory-dsa-leaderboard-v1", JSON.stringify(entries.slice(0, 10)));
+        if (SHARED_API_URL) {
+            await sharedApi("/api/leaderboard", { method: "POST", body: JSON.stringify(completedQuizResult) });
+            renderLeaderboard(await sharedApi("/api/leaderboard"));
+        } else {
+            const entries = loadLeaderboard();
+            entries.push(completedQuizResult);
+            entries.sort((first, second) => second.score - first.score || second.completedAt - first.completedAt);
+            window.localStorage.setItem("amory-dsa-leaderboard-v1", JSON.stringify(entries.slice(0, 10)));
+            renderLeaderboard();
+        }
         quizResultSaved = true;
-        quizStorageStatus.textContent = "Kết quả đã được lưu vào bảng điểm trên thiết bị này.";
+        quizStorageStatus.textContent = SHARED_API_URL ? "Kết quả đã được lưu vào bảng xếp hạng chung." : "Kết quả đã lưu trên thiết bị này; chưa cấu hình API chung.";
         quizStorageStatus.classList.remove("is-warning");
         const saveButton = quizResult.querySelector("#quiz-save-score");
         saveButton.textContent = "Đã lưu kết quả";
         saveButton.disabled = true;
     } catch (error) {
-        quizStorageStatus.textContent = "Không thể lưu kết quả. Hãy cho phép lưu trữ cục bộ trong trình duyệt rồi thử lại.";
+        quizStorageStatus.textContent = error.message || "Không thể lưu kết quả.";
         quizStorageStatus.classList.add("is-warning");
     }
-    renderLeaderboard();
 }
 
 function clearSavedQuizScores() {
@@ -5727,8 +5896,21 @@ quizNext.addEventListener("click", () => {
     }
 
     const nameInput = document.querySelector("#player-name");
+    if (usageSession) {
+        usageSession.name = nameInput.value.trim().slice(0, 24);
+        const currentUsageSession = usageStats?.sessions.find((session) => session.id === usageSession.id);
+        if (currentUsageSession) {
+            currentUsageSession.name = usageSession.name;
+            try {
+                window.sessionStorage.setItem(USAGE_SESSION_KEY, JSON.stringify(usageSession));
+                saveUsageStats();
+            } catch (error) {
+                setUsageStorageError();
+            }
+        }
+    }
     completedQuizResult = {
-        name: nameInput.value.trim().slice(0, 24) || "Bạn học",
+        name: nameInput.value.trim().slice(0, 24) || "Người dùng ẩn danh",
         score: Math.round((correctAnswers / quizQuestions.length) * 100),
         completedAt: Date.now()
     };
@@ -5774,6 +5956,8 @@ const reviewSummaryStars = document.querySelector("#review-summary-stars");
 const reviewCount = document.querySelector("#review-count");
 const REVIEW_STORAGE_KEY = "amory-dsa-reviews-v1";
 const MAX_SAVED_REVIEWS = 50;
+const REVIEW_EMOTIONS = { love: "😍", happy: "😊", neutral: "😐", sad: "😕", angry: "😞" };
+const REVIEW_EMOTION_LABELS = { love: "Rất thích", happy: "Hài lòng", neutral: "Bình thường", sad: "Chưa hài lòng", angry: "Không hài lòng" };
 
 function loadReviews() {
     try {
@@ -5788,6 +5972,7 @@ function loadReviews() {
             entry.rating >= 1 &&
             entry.rating <= 5 &&
             typeof entry.comment === "string" &&
+            (entry.emotion == null || Object.hasOwn(REVIEW_EMOTIONS, entry.emotion)) &&
             entry.comment.trim().length > 0 &&
             entry.comment.length <= 500 &&
             entry.name.length <= 24 &&
@@ -5826,6 +6011,14 @@ function renderReviews(entries) {
         const name = document.createElement("strong");
         name.className = "review-entry-name";
         name.textContent = entry.name;
+        if (entry.emotion && REVIEW_EMOTIONS[entry.emotion]) {
+            const emotion = document.createElement("span");
+            emotion.className = "review-entry-emotion";
+            emotion.textContent = REVIEW_EMOTIONS[entry.emotion];
+            emotion.setAttribute("role", "img");
+            emotion.setAttribute("aria-label", `Cảm xúc: ${REVIEW_EMOTION_LABELS[entry.emotion]}`);
+            name.append(emotion);
+        }
         const stars = document.createElement("div");
         stars.className = "review-entry-stars";
         stars.setAttribute("aria-label", `${entry.rating} trên 5 sao`);
@@ -5842,7 +6035,44 @@ function renderReviews(entries) {
         const comment = document.createElement("p");
         comment.className = "review-comment";
         comment.textContent = entry.comment;
-        item.append(header, comment);
+        const removeButton = document.createElement("button");
+        removeButton.className = "review-delete-button";
+        removeButton.type = "button";
+        removeButton.textContent = "Xóa bình luận";
+        removeButton.setAttribute("aria-label", `Xóa bình luận của ${entry.name}`);
+        removeButton.addEventListener("click", async () => {
+            if (!window.confirm(`Bạn có chắc muốn xóa bình luận của ${entry.name}?`)) return;
+            try {
+                if (SHARED_API_URL && entry.id) {
+                    const adminToken = window.prompt("Nhập mã quản trị để xóa bình luận:");
+                    if (!adminToken) return;
+                    await sharedApi(`/api/reviews/${encodeURIComponent(entry.id)}`, {
+                        method: "DELETE",
+                        headers: { "X-Admin-Token": adminToken }
+                    });
+                    renderReviews(await sharedApi("/api/reviews"));
+                    reviewStatus.textContent = "Bình luận đã được xóa khỏi danh sách chung.";
+                    return;
+                }
+                const savedEntries = loadReviews();
+                const entryIndex = savedEntries.findIndex((savedEntry) =>
+                    savedEntry.createdAt === entry.createdAt &&
+                    savedEntry.name === entry.name &&
+                    savedEntry.rating === entry.rating &&
+                    savedEntry.comment === entry.comment
+                );
+                if (entryIndex === -1) return;
+                savedEntries.splice(entryIndex, 1);
+                window.localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(savedEntries));
+                reviewStatus.textContent = "Bình luận đã được xóa khỏi thiết bị này.";
+                reviewStatus.classList.remove("is-warning");
+                renderReviews(savedEntries);
+            } catch (error) {
+                reviewStatus.textContent = "Không thể xóa bình luận. Hãy kiểm tra quyền lưu trữ cục bộ của trình duyệt.";
+                reviewStatus.classList.add("is-warning");
+            }
+        });
+        item.append(header, comment, removeButton);
         reviewList.append(item);
     });
 }
@@ -5860,7 +6090,7 @@ reviewForm.addEventListener("change", (event) => {
     if (event.target.name === "rating") syncReviewStars();
 });
 
-reviewForm.addEventListener("submit", (event) => {
+reviewForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const formData = new FormData(reviewForm);
     const rating = Number(formData.get("rating"));
@@ -5871,17 +6101,33 @@ reviewForm.addEventListener("submit", (event) => {
         return;
     }
 
-    const entries = loadReviews();
-    entries.unshift({
-        name: String(formData.get("name") || "").trim().slice(0, 24) || "Bạn học",
+    const newEntry = {
+        name: String(formData.get("name") || "").trim().slice(0, 24) || "Người dùng ẩn danh",
         rating,
+        emotion: Object.hasOwn(REVIEW_EMOTIONS, formData.get("emotion")) ? formData.get("emotion") : null,
         comment: comment.slice(0, 500),
         createdAt: Date.now()
-    });
+    };
+    if (SHARED_API_URL) {
+        try {
+            await sharedApi("/api/reviews", { method: "POST", body: JSON.stringify(newEntry) });
+            reviewStatus.textContent = "Cảm ơn bạn! Bình luận đã được chia sẻ với mọi người.";
+            reviewStatus.classList.remove("is-warning");
+            reviewForm.reset();
+            syncReviewStars();
+            renderReviews(await sharedApi("/api/reviews"));
+        } catch (error) {
+            reviewStatus.textContent = error.message || "Không thể gửi bình luận.";
+            reviewStatus.classList.add("is-warning");
+        }
+        return;
+    }
+    const entries = loadReviews();
+    entries.unshift(newEntry);
     const savedEntries = entries.slice(0, MAX_SAVED_REVIEWS);
     try {
         window.localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(savedEntries));
-        reviewStatus.textContent = "Cảm ơn bạn! Đánh giá đã được lưu trên thiết bị này.";
+        reviewStatus.textContent = "Cảm ơn bạn! Đánh giá đã lưu trên thiết bị này; chưa cấu hình API chung.";
         reviewStatus.classList.remove("is-warning");
         reviewForm.reset();
         syncReviewStars();
@@ -5892,12 +6138,296 @@ reviewForm.addEventListener("submit", (event) => {
     }
 });
 
+const USAGE_STATS_KEY = "amory-dsa-usage-v1";
+const USAGE_SESSION_KEY = "amory-dsa-usage-session-v1";
+const USAGE_SESSION_TIMEOUT_MS = 30 * 60 * 1000;
+const USAGE_SESSION_HISTORY_LIMIT = 5000;
+const usageVisitCount = document.querySelector("#usage-visit-count");
+const usageActiveTime = document.querySelector("#usage-active-time");
+const usageReportStatus = document.querySelector("#usage-report-status");
+const usageExportButton = document.querySelector("#usage-export-csv");
+let usageStats = null;
+let usageSession = null;
+let usageActiveSince = null;
+let usageLastFlushAt = 0;
+
+function createEmptyUsageStats() {
+    return { version: 1, totalVisits: 0, totalActiveMs: 0, sessions: [], historyTruncated: false };
+}
+
+function loadUsageStats() {
+    const stored = window.localStorage.getItem(USAGE_STATS_KEY);
+    if (!stored) return createEmptyUsageStats();
+
+    const parsed = JSON.parse(stored);
+    if (
+        !parsed ||
+        parsed.version !== 1 ||
+        !Number.isSafeInteger(parsed.totalVisits) ||
+        parsed.totalVisits < 0 ||
+        !Number.isFinite(parsed.totalActiveMs) ||
+        parsed.totalActiveMs < 0 ||
+        !Array.isArray(parsed.sessions) ||
+        parsed.totalVisits < parsed.sessions.length ||
+        typeof parsed.historyTruncated !== "boolean"
+    ) {
+        throw new Error("Dữ liệu thống kê sử dụng không đúng định dạng.");
+    }
+    const sessionsAreValid = parsed.sessions.every((session) =>
+        session &&
+        typeof session.id === "string" &&
+        Number.isSafeInteger(session.startedAt) &&
+        Number.isSafeInteger(session.lastActiveAt) &&
+        Number.isFinite(session.durationMs) &&
+        session.durationMs >= 0 &&
+        (session.isVisible === undefined || typeof session.isVisible === "boolean")
+    );
+    if (!sessionsAreValid) throw new Error("Lịch sử phiên thống kê không đúng định dạng.");
+    parsed.sessions.forEach((session) => {
+        if (session.isVisible === undefined) session.isVisible = false;
+    });
+    return parsed;
+}
+
+function saveUsageStats() {
+    window.localStorage.setItem(USAGE_STATS_KEY, JSON.stringify(usageStats));
+}
+
+async function syncUsageSession() {
+    const apiUrl = String(window.AMORY_API_URL || "").replace(/\/$/, "");
+    if (!apiUrl || !usageSession || !usageStats) return;
+    const current = usageStats.sessions.find((session) => session.id === usageSession.id);
+    if (!current) return;
+    try {
+        const response = await fetch(`${apiUrl}/api/usage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                id: current.id,
+                name: current.name || document.querySelector("#player-name")?.value.trim().slice(0, 24) || "",
+                startedAt: current.startedAt,
+                lastActiveAt: current.lastActiveAt,
+                durationMs: current.durationMs,
+                isVisible: current.isVisible === true
+            }),
+            keepalive: true
+        });
+        if (!response.ok) throw new Error("API rejected usage heartbeat");
+    } catch (error) {
+        // Local tracking continues when the shared API is temporarily unavailable.
+    }
+}
+
+function formatUsageDuration(milliseconds) {
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (hours) return `${hours} giờ ${minutes} phút`;
+    if (minutes) return `${minutes} phút ${seconds} giây`;
+    return `${seconds} giây`;
+}
+
+function renderUsageStats() {
+    if (!usageStats || !usageVisitCount || !usageActiveTime) return;
+    const activeElapsed = usageActiveSince === null ? 0 : performance.now() - usageActiveSince;
+    usageVisitCount.textContent = usageStats.totalVisits.toLocaleString("vi-VN");
+    usageActiveTime.textContent = formatUsageDuration(usageStats.totalActiveMs + activeElapsed);
+}
+
+function setUsageStorageError() {
+    usageActiveSince = null;
+    if (usageReportStatus) {
+        usageReportStatus.textContent = "Không thể lưu số liệu trong trình duyệt này. Hãy kiểm tra quyền lưu trữ.";
+        usageReportStatus.classList.add("is-warning");
+    }
+    if (usageExportButton) usageExportButton.disabled = true;
+}
+
+function createUsageSession(now) {
+    usageStats = loadUsageStats();
+    usageSession = {
+        id: `${now}-${Math.random().toString(36).slice(2)}`,
+        name: document.querySelector("#player-name")?.value.trim().slice(0, 24) || "",
+        startedAt: now,
+        lastActiveAt: now,
+        durationMs: 0,
+        isVisible: document.visibilityState === "visible"
+    };
+    usageStats.totalVisits += 1;
+    usageStats.sessions.push(usageSession);
+    if (usageStats.sessions.length > USAGE_SESSION_HISTORY_LIMIT) {
+        usageStats.sessions.shift();
+        usageStats.historyTruncated = true;
+    }
+    window.sessionStorage.setItem(USAGE_SESSION_KEY, JSON.stringify(usageSession));
+    saveUsageStats();
+    syncUsageSession();
+}
+
+function updateUsageSessionVisibility(isVisible) {
+    usageStats = loadUsageStats();
+    const currentSession = usageStats.sessions.find((session) => session.id === usageSession.id);
+    if (!currentSession) throw new Error("Không tìm thấy phiên thống kê hiện tại.");
+    currentSession.isVisible = isVisible;
+    currentSession.lastActiveAt = Date.now();
+    usageSession.isVisible = isVisible;
+    usageSession.lastActiveAt = currentSession.lastActiveAt;
+    window.sessionStorage.setItem(USAGE_SESSION_KEY, JSON.stringify(usageSession));
+    saveUsageStats();
+}
+
+function flushUsageTime() {
+    if (!usageStats || !usageSession || usageActiveSince === null) return;
+    const now = performance.now();
+    const elapsed = Math.floor(now - usageActiveSince);
+    if (elapsed < 1) return;
+
+    try {
+        usageStats = loadUsageStats();
+        const currentSession = usageStats.sessions.find((session) => session.id === usageSession.id);
+        if (!currentSession) throw new Error("Không tìm thấy phiên thống kê hiện tại.");
+        currentSession.durationMs += elapsed;
+        currentSession.lastActiveAt = Date.now();
+        currentSession.isVisible = document.visibilityState === "visible";
+        usageStats.totalActiveMs += elapsed;
+        usageSession.lastActiveAt = currentSession.lastActiveAt;
+        usageSession.isVisible = currentSession.isVisible;
+        window.sessionStorage.setItem(USAGE_SESSION_KEY, JSON.stringify(usageSession));
+        saveUsageStats();
+        usageActiveSince = now;
+        usageLastFlushAt = Date.now();
+        renderUsageStats();
+    } catch (error) {
+        setUsageStorageError();
+    }
+}
+
+function exportUsageStats() {
+    flushUsageTime();
+    if (!usageStats || !usageExportButton || usageExportButton.disabled) return;
+    try {
+        const escapeCsv = (value) => `"${String(value).replace(/"/g, '""')}"`;
+        const rows = [
+            ["loai", "so_luot_truy_cap", "bat_dau_utc", "thoi_gian_su_dung_giay"],
+            ["tong", usageStats.totalVisits, "", (usageStats.totalActiveMs / 1000).toFixed(1)],
+            ...usageStats.sessions.map((session) => [
+                "phien",
+                "",
+                new Date(session.startedAt).toISOString(),
+                (session.durationMs / 1000).toFixed(1)
+            ])
+        ];
+        const csv = `\uFEFF${rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n")}`;
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `thong-ke-truy-cap-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (usageReportStatus) {
+            usageReportStatus.textContent = usageStats.historyTruncated
+                ? "Đã tải CSV; báo cáo phiên gồm tối đa 5.000 lượt gần nhất. Số tổng vẫn đầy đủ trên thiết bị này."
+                : "Đã tải CSV. Số liệu chỉ thuộc trình duyệt và thiết bị này.";
+        }
+    } catch (error) {
+        if (usageReportStatus) {
+            usageReportStatus.textContent = "Không thể tạo báo cáo CSV trong trình duyệt này.";
+            usageReportStatus.classList.add("is-warning");
+        }
+    }
+}
+
+try {
+    usageStats = loadUsageStats();
+    const now = Date.now();
+    const storedSession = window.sessionStorage.getItem(USAGE_SESSION_KEY);
+    const previousSession = storedSession ? JSON.parse(storedSession) : null;
+    const matchingSession = previousSession && usageStats.sessions.find((session) => session.id === previousSession.id);
+    if (
+        previousSession &&
+        matchingSession &&
+        now - previousSession.lastActiveAt <= USAGE_SESSION_TIMEOUT_MS
+    ) {
+        usageSession = matchingSession;
+    } else {
+        createUsageSession(now);
+    }
+    updateUsageSessionVisibility(document.visibilityState === "visible");
+    if (document.visibilityState === "visible") usageActiveSince = performance.now();
+    usageLastFlushAt = now;
+    renderUsageStats();
+    if (usageExportButton) usageExportButton.addEventListener("click", exportUsageStats);
+    window.setInterval(() => {
+        if (usageActiveSince !== null && Date.now() - usageLastFlushAt >= 10000) flushUsageTime();
+        renderUsageStats();
+    }, 1000);
+    window.setInterval(syncUsageSession, 30000);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+            flushUsageTime();
+            usageActiveSince = null;
+            try {
+                updateUsageSessionVisibility(false);
+                syncUsageSession();
+            } catch (error) {
+                setUsageStorageError();
+            }
+            return;
+        }
+        try {
+            if (Date.now() - usageSession.lastActiveAt > USAGE_SESSION_TIMEOUT_MS) createUsageSession(Date.now());
+            updateUsageSessionVisibility(true);
+            syncUsageSession();
+            usageActiveSince = performance.now();
+            renderUsageStats();
+        } catch (error) {
+            setUsageStorageError();
+        }
+    });
+    window.addEventListener("pagehide", () => {
+        flushUsageTime();
+        usageActiveSince = null;
+        try {
+            updateUsageSessionVisibility(false);
+            syncUsageSession();
+        } catch (error) {
+            setUsageStorageError();
+        }
+    });
+    window.addEventListener("pageshow", (event) => {
+        if (!event.persisted || document.visibilityState !== "visible") return;
+        try {
+            if (Date.now() - usageSession.lastActiveAt > USAGE_SESSION_TIMEOUT_MS) createUsageSession(Date.now());
+            updateUsageSessionVisibility(true);
+            usageActiveSince = performance.now();
+            usageLastFlushAt = Date.now();
+            renderUsageStats();
+        } catch (error) {
+            setUsageStorageError();
+        }
+    });
+    window.addEventListener("storage", (event) => {
+        if (event.key !== USAGE_STATS_KEY) return;
+        try {
+            usageStats = loadUsageStats();
+            renderUsageStats();
+        } catch (error) {
+            setUsageStorageError();
+        }
+    });
+} catch (error) {
+    usageStats = null;
+    setUsageStorageError();
+}
+
 const shareMenu = document.querySelector("#share-menu");
 const shareNativeButton = document.querySelector("#share-native");
 const copyShareLinkButton = document.querySelector("#copy-share-link");
 const shareStatus = document.querySelector("#share-status");
 const shareQrCode = document.querySelector("#share-qr-code");
 const shareQrStatus = document.querySelector("#share-qr-status");
+const downloadShareQrButton = document.querySelector("#download-share-qr");
 let shareQrUrl = "";
 let qrCodeLibraryPromise = null;
 
@@ -5956,12 +6486,14 @@ async function renderShareQrCode() {
         url = getShareUrl();
     } catch (error) {
         shareQrCode.replaceChildren();
+        downloadShareQrButton.hidden = true;
         shareQrStatus.textContent = error.message || String(error);
         return;
     }
     if (url === shareQrUrl) return;
 
     shareQrCode.replaceChildren();
+    downloadShareQrButton.hidden = true;
     shareQrUrl = "";
     shareQrStatus.textContent = "Đang tạo mã QR...";
     try {
@@ -5975,12 +6507,33 @@ async function renderShareQrCode() {
             correctLevel: QRCode.CorrectLevel.M
         });
         shareQrUrl = url;
+        downloadShareQrButton.hidden = false;
         shareQrStatus.textContent = "Quét mã bằng điện thoại để mở website.";
     } catch (error) {
         shareQrCode.replaceChildren();
+        downloadShareQrButton.hidden = true;
         shareQrStatus.textContent = `Không thể tạo mã QR: ${error.message || String(error)}`;
     }
 }
+
+downloadShareQrButton.addEventListener("click", () => {
+    const canvas = shareQrCode.querySelector("canvas");
+    const image = shareQrCode.querySelector("img");
+    let imageUrl;
+    if (canvas) {
+        imageUrl = canvas.toDataURL("image/png");
+    } else if (image?.src) {
+        imageUrl = image.src;
+    } else {
+        shareQrStatus.textContent = "Mã QR chưa sẵn sàng để tải.";
+        return;
+    }
+
+    const link = document.createElement("a");
+    link.href = imageUrl;
+    link.download = "ma-qr-lien-ket-website.png";
+    link.click();
+});
 
 function setSharePlatformLinks() {
     let url;
@@ -6100,4 +6653,19 @@ updateActiveNavigation();
 
 renderLeaderboard();
 renderReviews(loadReviews());
+if (SHARED_API_URL) {
+    Promise.all([sharedApi("/api/leaderboard"), sharedApi("/api/reviews")])
+        .then(([scores, reviews]) => {
+            renderLeaderboard(scores);
+            renderReviews(reviews);
+            quizStorageStatus.textContent = "Đang dùng bảng xếp hạng chung.";
+            reviewStatus.textContent = "Bình luận được chia sẻ công khai.";
+        })
+        .catch((error) => {
+            quizStorageStatus.textContent = `Không tải được bảng xếp hạng chung: ${error.message}`;
+            reviewStatus.textContent = `Không tải được bình luận chung: ${error.message}`;
+            quizStorageStatus.classList.add("is-warning");
+            reviewStatus.classList.add("is-warning");
+        });
+}
 resetModel();

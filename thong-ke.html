@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f6f7f2">
+    <title>Thống kê cục bộ | Amory- Lập Trình</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="file-css.css">
+</head>
+<body>
+    <main class="usage-dashboard page-wrap">
+        <div class="eyebrow">TỔNG HỢP TRÊN THIẾT BỊ NÀY</div>
+        <h1>Thống kê sử dụng</h1>
+        <p class="usage-dashboard-intro">Báo cáo gồm phiên học, bình luận và thứ hạng. Khi API dùng chung được cấu hình, dữ liệu tự tải lại mỗi 30 giây; người học được ghi bằng tên hiển thị hoặc ẩn danh.</p>
+        <label for="usage-admin-token">Mã quản trị API (AMORY_ADMIN_TOKEN)</label>
+        <div class="usage-dashboard-actions"><input id="usage-admin-token" type="password" autocomplete="current-password" placeholder="Nhập mã để xem phiên học"><button class="button button-primary" id="usage-load-report" type="button">Tải thống kê</button></div>
+        <div class="usage-dashboard-grid">
+            <div class="usage-stat-card"><span>Tổng lượt truy cập từ khi ghi nhận</span><strong id="usage-visit-count">—</strong></div>
+            <div class="usage-stat-card"><span>Tổng thời gian tab hiển thị</span><strong id="usage-active-time">—</strong></div>
+            <div class="usage-stat-card"><span>Phiên hoạt động trên thiết bị này (30 giây gần nhất)</span><strong id="usage-active-sessions">—</strong></div>
+        </div>
+        <p class="usage-dashboard-status" id="usage-report-status" role="status" aria-live="polite">Đang đọc dữ liệu trên thiết bị này…</p>
+        <div class="usage-dashboard-actions">
+            <button class="button button-primary" id="usage-export-csv" type="button">Tải báo cáo CSV</button>
+            <a class="text-link" href="./index.html">Quay lại website <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="usage-dashboard-status" id="usage-export-status" role="status" aria-live="polite"></p>
+        <section class="usage-session-section" aria-labelledby="usage-session-heading">
+            <h2 id="usage-session-heading">Các phiên truy cập gần đây</h2>
+            <div class="usage-session-table-wrap">
+                <table class="usage-session-table">
+                    <thead>
+                        <tr><th scope="col">#</th><th scope="col">Tên người dùng</th><th scope="col">Bắt đầu</th><th scope="col">Trạng thái (30 giây gần nhất)</th><th scope="col">Thời gian</th></tr>
+                    </thead>
+                    <tbody id="usage-session-list"></tbody>
+                </table>
+            </div>
+            <p class="usage-dashboard-status" id="usage-session-empty" hidden>Chưa có phiên truy cập nào.</p>
+        </section>
+    </main>
+    <script src="api-config.js"></script>
+    <script src="usage-report.js"></script>
+</body>
+</html>

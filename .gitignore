@@ -1,0 +1,19 @@
+# Secrets and local environment settings
+.env
+.env.*
+!.env.example
+
+# Local databases and backups
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.sqlite-journal
+*.bak
+*.dump
+storage/
+
+# Local editor and Python artifacts
+*.dbclient-log
+__pycache__/
+*.py[cod]

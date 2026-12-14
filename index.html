@@ -43,6 +43,7 @@
                             <div class="share-qr-card">
                                 <div class="share-qr-code" id="share-qr-code" role="img" aria-label="Mã QR dẫn đến website"></div>
                                 <p id="share-qr-status" aria-live="polite">Mở menu để tạo mã QR.</p>
+                                <button class="share-menu-action" id="download-share-qr" type="button" hidden>Tải mã QR</button>
                             </div>
                             <button class="share-menu-action" id="share-native" type="button" hidden>Chia sẻ qua thiết bị</button>
                             <button class="share-menu-action" id="copy-share-link" type="button">Sao chép liên kết</button>
@@ -169,6 +170,7 @@ print(factorial(5))  # 120</code></pre></details>
                     <div class="card-top"><span class="topic-number" aria-label="Thứ tự 7">07</span><span class="topic-icon icon-lime">⌕</span><span class="level level-beginner">CƠ BẢN</span></div>
                     <h3>Tìm kiếm nhị phân</h3>
                     <p>Chia đôi không gian tìm kiếm sau mỗi lần so sánh. Dữ liệu cần được sắp xếp trước.</p>
+                    <p><strong>Ba hàm trên dãy tăng dần:</strong> <code>lower_bound(x)</code> trả vị trí đầu tiên có giá trị ≥ x; <code>upper_bound(x)</code> trả vị trí đầu tiên &gt; x; <code>binary_search(x)</code> kiểm tra x có tồn tại hay không. Hai hàm bound trả về n nếu không có vị trí phù hợp.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Tìm kiếm nhị phân duy trì đoạn còn có thể chứa đáp án. Mỗi lần so sánh phần tử giữa với mục tiêu, loại bỏ nửa chắc chắn không phù hợp.</p><p><strong>Cách hoạt động:</strong> Độ phức tạp là O(log n) thời gian và O(1) bộ nhớ với dạng lặp. Điều kiện tiên quyết là dữ liệu có thứ tự và phép so sánh cho phép quyết định nửa cần giữ.</p><p><strong>Khi áp dụng:</strong> Dùng để tìm giá trị, cận dưới/cận trên hoặc đáp án đơn điệu. Khi cài đặt, cần xác định rõ đoạn đóng/mở và cách cập nhật biên để tránh lặp vô hạn.</p></div></details>
                     <details class="topic-practice"><summary class="card-link">Đề bài &amp; test mẫu <span>↓</span></summary><div class="topic-practice-content"><p><strong>Đề bài:</strong> Nhập n, rồi nhập n số đã sắp xếp tăng dần của mảng a trên dòng kế tiếp, cách nhau bằng dấu cách; nhập x ở dòng sau. Dùng tìm kiếm nhị phân, output là chỉ số 0-based hoặc -1.</p><p><strong>Test 1 · Input:</strong> <code>n=6<br>mảng a: 3 7 10 14 18 22<br>x=22</code><br><strong>Output mong đợi:</strong> <code>index=5</code></p><p><strong>Test 2 · Input:</strong> <code>n=4<br>mảng a: 1 4 9 12<br>x=8</code><br><strong>Output mong đợi:</strong> <code>index=-1</code></p></div></details>
                     <div class="complexity"><span>THỜI GIAN</span><code>O(log n)</code><span class="complexity-space">BỘ NHỚ</span><code>O(1)</code></div>
@@ -301,6 +303,15 @@ print(quick_sort([7, 2, 5, 1, 9]))</code></pre></details>
                     <details class="topic-practice"><summary class="card-link">Đề bài &amp; test mẫu <span>↓</span></summary><div class="topic-practice-content"><p><strong>Đề bài:</strong> Nhập n đỉnh, m cạnh, tiếp theo nhập m dòng mỗi dòng gồm hai đầu mút của một cạnh; nhập s ở dòng cuối. Duyệt DFS, xét láng giềng theo alphabet; output gồm số đỉnh đã thăm và thứ tự.</p><p><strong>Test 1 · Input:</strong> <code>n=5, m=4<br>A B<br>A C<br>B D<br>C E<br>s=A</code><br><strong>Output mong đợi:</strong> <code>visited=5; order=[A, B, D, C, E]</code></p><p><strong>Test 2 · Input:</strong> <code>n=4, m=2<br>A B<br>C D<br>s=C</code><br><strong>Output mong đợi:</strong> <code>visited=2; order=[C, D]</code></p></div></details>
                     <div class="complexity"><span>THỜI GIAN</span><code>O(V + E)</code><span class="complexity-space">BỘ NHỚ</span><code>O(V)</code></div>
                     <button class="card-link open-model" data-model="graph" type="button" data-traversal="dfs">Mô phỏng 3D <span>→</span></button>
+                </article>
+                <article class="topic-card" data-category="graph algorithm" data-search="kruskal minimum spanning tree mst cạnh trọng số cây khung nhỏ nhất union find">
+                    <div class="card-top"><span class="topic-number">MST</span><span class="topic-icon icon-blue">↗</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <h3>Kruskal · Cây khung nhỏ nhất</h3>
+                    <p>Sắp xếp cạnh theo trọng số tăng dần, lần lượt chọn cạnh không tạo chu trình cho đến khi cây có V−1 cạnh.</p>
+                    <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Kruskal xây dựng cây khung nhỏ nhất cho đồ thị vô hướng có trọng số. Sắp các cạnh tăng dần và dùng cấu trúc DSU (Union-Find) để chỉ chọn cạnh nối hai thành phần khác nhau.</p><p><strong>Cách hoạt động:</strong> Mỗi cạnh được xét một lần; nếu hai đầu đang cùng thành phần thì bỏ qua để tránh chu trình. Dừng khi chọn đủ V−1 cạnh. Độ phức tạp O(E log E), chủ yếu do sắp xếp cạnh.</p><p><strong>Khi áp dụng:</strong> Dùng cho đồ thị liên thông có trọng số khi cần tổng trọng số nhỏ nhất của cây nối mọi đỉnh. Nếu đồ thị không liên thông, kết quả là rừng khung nhỏ nhất.</p></div></details>
+                    <details class="topic-practice"><summary class="card-link">Đề bài &amp; test mẫu <span>↓</span></summary><div class="topic-practice-content"><p><strong>Đề bài:</strong> Với đồ thị mẫu vô hướng bên dưới, tìm các cạnh của cây khung nhỏ nhất và tổng trọng số.</p><p><strong>Cạnh:</strong> <code>AB=4, AC=1, BD=6, BE=3, CF=2, EF=5, CE=7</code></p><p><strong>Kết quả mong đợi:</strong> <code>AC, CF, BE, AB, BD; total=16</code></p></div></details>
+                    <div class="complexity"><span>THỜI GIAN</span><code>O(E log E)</code><span class="complexity-space">BỘ NHỚ</span><code>O(V)</code></div>
+                    <button class="card-link open-model" data-model="kruskal" type="button">Mô phỏng 2D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="graph algorithm" data-search="pathfinding tìm đường di chuyển 2d grid lưới bfs a star astar mê cung">
                     <div class="card-top"><span class="topic-number" aria-label="Thứ tự 19">19</span><span class="topic-icon icon-lime">↗</span><span class="level level-intermediate">TRUNG CẤP</span></div>
@@ -471,6 +482,7 @@ print(sorted(top_k, reverse=True))  # [10, 9, 7]</code></pre></details>
                         <option value="stack">Ngăn xếp · LIFO</option>
                         <option value="queue">Hàng đợi · FIFO</option>
                         <option value="graph">BFS / DFS · Duyệt đồ thị</option>
+                        <option value="kruskal">Kruskal · Cây khung nhỏ nhất</option>
                         <option value="pathfinding">Di chuyển trên lưới 2D · BFS / A*</option>
                         <option value="hash-table">Bảng băm · Va chạm</option>
                         <option value="bst">Cây tìm kiếm nhị phân</option>
@@ -628,6 +640,16 @@ print(sorted(top_k, reverse=True))  # [10, 9, 7]</code></pre></details>
                                 </label>
                             </div>
                         </fieldset>
+                        <fieldset class="review-emotion-fieldset">
+                            <legend class="review-field-label">Cảm xúc của bạn <span>(không bắt buộc)</span></legend>
+                            <div class="review-emotions" role="radiogroup" aria-label="Chọn cảm xúc">
+                                <label class="review-emotion-option"><input type="radio" name="emotion" value="love"><span aria-hidden="true">😍</span><span class="sr-only">Rất thích</span></label>
+                                <label class="review-emotion-option"><input type="radio" name="emotion" value="happy"><span aria-hidden="true">😊</span><span class="sr-only">Hài lòng</span></label>
+                                <label class="review-emotion-option"><input type="radio" name="emotion" value="neutral"><span aria-hidden="true">😐</span><span class="sr-only">Bình thường</span></label>
+                                <label class="review-emotion-option"><input type="radio" name="emotion" value="sad"><span aria-hidden="true">😕</span><span class="sr-only">Chưa hài lòng</span></label>
+                                <label class="review-emotion-option"><input type="radio" name="emotion" value="angry"><span aria-hidden="true">😞</span><span class="sr-only">Không hài lòng</span></label>
+                            </div>
+                        </fieldset>
                         <label class="review-field-label" for="review-comment">Bình luận</label>
                         <textarea id="review-comment" name="comment" rows="4" maxlength="500" required placeholder="Bạn thấy bài học hoặc mô phỏng hữu ích ở điểm nào?"></textarea>
                         <div class="review-form-footer">
@@ -670,11 +692,13 @@ print(sorted(top_k, reverse=True))  # [10, 9, 7]</code></pre></details>
         </section>
     </main>
 
+    <p class="usage-dashboard-status page-wrap">Khi máy chủ thống kê được kết nối, tên hiển thị (hoặc nhãn ẩn danh) và thời gian tab hiển thị được gửi để lập thống kê học tập, cập nhật mỗi 30 giây.</p>
     <footer class="site-footer">
         <a class="brand footer-brand" href="#trang-chu" aria-label="Amory- Lập Trình, về đầu trang"><img class="brand-icon" src="favicon.svg" alt="" aria-hidden="true"><span>Amory- Lập Trình</span></a>
         <p>Được tạo để những khái niệm khó trở nên dễ hình dung hơn.</p>
         <a href="#trang-chu">Về đầu trang ↑</a>
     </footer>
+    <script src="api-config.js"></script>
     <script src="file-javascript.js"></script>
 </body>
 </html>
