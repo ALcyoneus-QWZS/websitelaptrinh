@@ -4,14 +4,66 @@ const filterButtons = Array.from(document.querySelectorAll(".filter-chip"));
 const emptyState = document.querySelector("#empty-state");
 let activeFilter = "all";
 
+// Progressive pseudocode prompts for the exercises on each topic card.
+const practiceCodeHints = {
+    modulo: "read a, b, m\nanswer = ((a % m) + (b % m)) % m\nprint answer",
+    stack: "stack = empty list\nfor each command:\n    if push: append value\n    if pop/top: handle empty stack, then read the last value",
+    queue: "queue = empty deque\nfor each command:\n    if enqueue: add value to the back\n    if dequeue/front: handle empty queue, then read the front",
+    "linked-list": "head = null\nfor each input value:\n    create node(value)\n    link it to the current tail\napply reverse or delete x, then traverse from head",
+    recursion: "function factorial(n):\n    if n <= 1: return 1\n    return n * factorial(n - 1)",
+    binary: "function generate(i, prefix):\n    if i == n: print prefix; return\n    generate(i + 1, prefix + '0')\n    generate(i + 1, prefix + '1')",
+    "binary-search": "low = 0; high = n - 1\nwhile low <= high:\n    mid = low + (high - low) // 2\n    compare a[mid] with x; keep the possible half\nprint index or -1",
+    "brute-force": "for i in [0, n):\n    for j in (i, n):\n        if a[i] + a[j] == target: report (i, j)\nreport NOT FOUND if no pair matched",
+    "sentinel-search": "save original length\nappend x as sentinel\ni = 0\nwhile a[i] != x: i += 1\nreport i only when i < original length",
+    "hash-table": "for each value x:\n    bucket = hash(x) % bucket_count\n    search x in bucket\n    insert or update x while handling collisions",
+    backtracking: "function search(state):\n    if state is complete: record answer; return\n    for each valid choice:\n        apply choice; search(new state); undo choice",
+    "counting-sort": "count = array of zeros\nfor x in a: count[x - min_value] += 1\nwrite each value back according to its frequency",
+    "quick-sort": "function quickSort(left, right):\n    choose pivot; partition into <= pivot and > pivot\n    quickSort(left, pivotIndex - 1)\n    quickSort(pivotIndex + 1, right)",
+    "merge-sort": "split array into left and right halves\nrecursively sort each half\nmerge by repeatedly taking the smaller front value",
+    "divide-conquer": "function solve(left, right):\n    if left == right: return a[left]\n    mid = (left + right) // 2\n    best_left = solve(left, mid); best_right = solve(mid + 1, right)\n    best_cross = best suffix + best prefix across mid\n    return max(best_left, best_right, best_cross)",
+    pointers: "sort a\nleft = 0; right = n - 1\nwhile left < right:\n    compare a[left] + a[right] with target\n    move left or right inward",
+    window: "sum = sum of first k values\nbest = sum\nfor right from k to n - 1:\n    sum += a[right] - a[right - k]\n    best = max(best, sum)",
+    graph: "queue = [start]; visited = {start}\nwhile queue not empty:\n    u = remove front\n    for each unvisited neighbor v of u:\n        mark v; add v to queue",
+    kruskal: "sort edges by weight\nfor each edge (u, v, w):\n    if find(u) != find(v):\n        union(u, v); add w to answer",
+    "union-find": "find(x): follow parent links to root\nunion(a, b): connect roots if different\nuse path compression and union by size",
+    pathfinding: "frontier = [start]; distance[start] = 0\nwhile frontier not empty:\n    visit next cell; stop if it is goal\n    add each valid, unvisited neighbor\nrebuild the path from parent links",
+    heap: "for each value: push into heap\nwhile heap not empty: pop the root\nkeep parent/child heap order after each operation",
+    "min-heap": "push x at the end; sift up while parent > x\npop: save root, move last value to root, sift down",
+    "max-heap": "push x at the end; sift up while parent < x\npop: save root, move last value to root, sift down",
+    "priority-min": "push (priority, value) into min-priority-queue\nwhile queue not empty:\n    pop and print the smallest priority",
+    "priority-max": "push (priority, value) into max-priority-queue\nwhile queue not empty:\n    pop and print the largest priority",
+    "top-k": "heap = empty min-heap\nfor x in a:\n    push x; if heap size > k: pop smallest\nprint heap values in descending order",
+    dp: "dp[0] = 0; dp[1] = 1\nfor i from 2 to n:\n    dp[i] = dp[i - 1] + dp[i - 2]\nprint dp[n]",
+    bst: "insert each key by comparing with current node\nsmaller key -> left; larger key -> right\ninorder traversal prints sorted keys",
+    "segment-tree": "build(node, left, right) from the array\nquery(node, left, right, ql, qr):\n    return stored sum for full cover; combine child sums otherwise"
+};
+
+topicCards.forEach((card) => {
+    const modelButton = card.querySelector(".open-model");
+    const practice = card.querySelector(".topic-practice");
+    const hint = modelButton && practiceCodeHints[modelButton.dataset.model];
+    if (!hint || !practice) return;
+
+    const details = document.createElement("details");
+    details.className = "topic-code-hint";
+    const summary = document.createElement("summary");
+    summary.className = "card-link";
+    summary.textContent = "Gợi ý code mở · chưa phải lời giải";
+    const pre = document.createElement("pre");
+    pre.textContent = hint;
+    details.append(summary, pre);
+    practice.insertAdjacentElement("afterend", details);
+});
+
 function filterTopics() {
     const query = searchInput.value.trim().toLocaleLowerCase("vi");
+    const normalizedQuery = normalizeSearchText(query);
     let visibleCount = 0;
 
     topicCards.forEach((card) => {
         const categories = card.dataset.category.split(" ");
         const matchesFilter = activeFilter === "all" || categories.includes(activeFilter);
-        const matchesSearch = card.dataset.search.toLocaleLowerCase("vi").includes(query);
+        const matchesSearch = normalizeSearchText(card.dataset.search).includes(normalizedQuery);
         const isVisible = matchesFilter && matchesSearch;
         card.hidden = !isVisible;
         if (isVisible) visibleCount += 1;
@@ -33,6 +85,18 @@ filterButtons.forEach((button) => {
 });
 
 searchInput.addEventListener("input", filterTopics);
+searchInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    const matches = topicCards.filter((card) => !card.hidden);
+    const query = normalizeSearchText(searchInput.value);
+    const exactTitleMatch = matches.find((card) => normalizeSearchText(card.querySelector("h3")?.textContent || "").startsWith(query));
+    const selectedCard = exactTitleMatch || (matches.length === 1 ? matches[0] : null);
+    if (!selectedCard) return;
+    const modelLink = selectedCard.querySelector(".open-model");
+    if (!modelLink) return;
+    event.preventDefault();
+    modelLink.click();
+});
 document.addEventListener("keydown", (event) => {
     if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
         event.preventDefault();
@@ -46,6 +110,20 @@ document.addEventListener("keydown", (event) => {
 });
 
 const modelSelect = document.querySelector("#model-select");
+const normalizeSearchText = (value) => value.toLocaleLowerCase("vi")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ").trim();
+function openModelForExactSearch(query) {
+    const normalizedQuery = normalizeSearchText(query);
+    if (!normalizedQuery) return false;
+    const match = Array.from(modelSelect.options).find((option) => normalizeSearchText(option.value) === normalizedQuery);
+    if (!match) return false;
+    modelSelect.value = match.value;
+    modelSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    document.querySelector("#mo-phong")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return true;
+}
+searchInput.addEventListener("input", () => openModelForExactSearch(searchInput.value));
 const modelTitle = document.querySelector("#model-title");
 const modelDescription = document.querySelector("#model-description");
 const modelIdea = document.querySelector("#model-idea");
@@ -461,7 +539,7 @@ print(values)`,
         middle = (low + high) // 2
         if values[middle] < target: low = middle + 1
         else: high = middle
-    return low
+    return low  # lower_bound
 
 def upper_bound(values, target):
     low, high = 0, len(values)
@@ -469,7 +547,7 @@ def upper_bound(values, target):
         middle = (low + high) // 2
         if values[middle] <= target: low = middle + 1
         else: high = middle
-    return low
+    return low  # upper_bound
 
 def binary_search(values, target):
     index = lower_bound(values, target)
@@ -628,7 +706,38 @@ current = head
 while current:
     print(current.value, end=" -> ")
     current = current.next
-print("None")`
+print("None")`,
+        "union-find": `class DSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    def union(self, a, b):
+        a, b = self.find(a), self.find(b)
+        if a == b:
+            return False
+        if self.size[a] < self.size[b]:
+            a, b = b, a
+        self.parent[b] = a
+        self.size[a] += self.size[b]
+        return True
+
+    def connected(self, a, b):
+        return self.find(a) == self.find(b)
+
+dsu = DSU(6)
+dsu.union(0, 1)
+dsu.union(2, 3)
+dsu.find(3)
+dsu.union(1, 2)
+print("connected(0, 3):", dsu.connected(0, 3))
+dsu.union(4, 5)
+print("connected(0, 5):", dsu.connected(0, 5))`,
     },
     cpp: {
         bubble: `#include <iostream>
@@ -641,17 +750,28 @@ int main() {
             if (values[i] > values[i + 1]) std::swap(values[i], values[i + 1]);
     for (int value : values) std::cout << value << " ";
 }`,
-        "binary-search": `#include <algorithm>
-#include <iostream>
+        "binary-search": `#include <iostream>
 #include <vector>
 int main() {
     std::vector<int> values{3, 7, 10, 14, 18, 22, 27, 31, 35};
     int target = 22;
-    auto first = std::lower_bound(values.begin(), values.end(), target);
-    auto after = std::upper_bound(values.begin(), values.end(), target);
-    bool found = std::binary_search(values.begin(), values.end(), target);
-    std::cout << "lower_bound: " << first - values.begin() << '\\n'
-              << "upper_bound: " << after - values.begin() << '\\n'
+    int low = 0, high = static_cast<int>(values.size());
+    while (low < high) {
+        int mid = low + (high - low) / 2;
+        if (values[mid] < target) low = mid + 1;
+        else high = mid;
+    }
+    int first = low;
+    low = 0; high = static_cast<int>(values.size());
+    while (low < high) {
+        int mid = low + (high - low) / 2;
+        if (values[mid] <= target) low = mid + 1;
+        else high = mid;
+    }
+    int after = low;
+    bool found = first < values.size() && values[first] == target;
+    std::cout << "lower_bound: " << first << '\\n'
+              << "upper_bound: " << after << '\\n'
               << std::boolalpha << "binary_search: " << found;
 }`,
         "merge-sort": `#include <algorithm>
@@ -831,6 +951,34 @@ int main() {
     for (Node* node = head; node; node = node->next)
         std::cout << node->value << " -> ";
     std::cout << "nullptr";
+}`,
+        "union-find": `#include <iostream>
+#include <numeric>
+#include <utility>
+#include <vector>
+struct DSU {
+    std::vector<int> parent, size;
+    explicit DSU(int n) : parent(n), size(n, 1) { std::iota(parent.begin(), parent.end(), 0); }
+    int find(int x) { return parent[x] == x ? x : parent[x] = find(parent[x]); }
+    bool unite(int a, int b) {
+        a = find(a); b = find(b);
+        if (a == b) return false;
+        if (size[a] < size[b]) std::swap(a, b);
+        parent[b] = a;
+        size[a] += size[b];
+        return true;
+    }
+    bool connected(int a, int b) { return find(a) == find(b); }
+};
+int main() {
+    DSU dsu(6);
+    dsu.unite(0, 1);
+    dsu.unite(2, 3);
+    dsu.find(3);
+    dsu.unite(1, 2);
+    std::cout << std::boolalpha << dsu.connected(0, 3) << '\\n';
+    dsu.unite(4, 5);
+    std::cout << dsu.connected(0, 5);
 }`
     },
     java: {
@@ -851,12 +999,12 @@ class Main {
     static int lowerBound(int[] a, int x) {
         int low = 0, high = a.length;
         while (low < high) { int mid = low + (high - low) / 2; if (a[mid] < x) low = mid + 1; else high = mid; }
-        return low;
+        return low; // lower_bound
     }
     static int upperBound(int[] a, int x) {
         int low = 0, high = a.length;
         while (low < high) { int mid = low + (high - low) / 2; if (a[mid] <= x) low = mid + 1; else high = mid; }
-        return low;
+        return low; // upper_bound
     }
     static boolean binarySearch(int[] a, int x) { int i = lowerBound(a, x); return i < a.length && a[i] == x; }
     public static void main(String[] args) {
@@ -1045,9 +1193,91 @@ class Main {
     for (Node node = head; node != null; node = node.next) System.out.print(node.value + " -> ");
     System.out.println("null");
     }
+}`,
+        "union-find": `class DSU {
+    int[] parent, size;
+    DSU(int n) {
+        parent = new int[n]; size = new int[n];
+        for (int i = 0; i < n; i++) { parent[i] = i; size[i] = 1; }
+    }
+    int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]);
+        return parent[x];
+    }
+    boolean union(int a, int b) {
+        a = find(a); b = find(b);
+        if (a == b) return false;
+        if (size[a] < size[b]) { int temp = a; a = b; b = temp; }
+        parent[b] = a;
+        size[a] += size[b];
+        return true;
+    }
+    boolean connected(int a, int b) { return find(a) == find(b); }
+}
+class Main {
+    public static void main(String[] args) {
+        DSU dsu = new DSU(6);
+        dsu.union(0, 1);
+        dsu.union(2, 3);
+        dsu.find(3);
+        dsu.union(1, 2);
+        System.out.println(dsu.connected(0, 3));
+        dsu.union(4, 5);
+        System.out.println(dsu.connected(0, 5));
+    }
 }`
     },
     pascal: {
+        kruskal: `{$mode objfpc}
+program KruskalMST;
+const N = 6; M = 7;
+type TEdge = record U, V, Weight: Integer; end;
+var Edges: array[1..M] of TEdge;
+    Parent, Size: array[0..N - 1] of Integer;
+    I, Total, Chosen, Temp: Integer;
+    SwapEdge: TEdge;
+function Find(X: Integer): Integer;
+begin
+  if Parent[X] <> X then Parent[X] := Find(Parent[X]);
+  Find := Parent[X];
+end;
+procedure Union(A, B: Integer);
+var RootA, RootB, SwapValue: Integer;
+begin
+  RootA := Find(A); RootB := Find(B);
+  if RootA = RootB then Exit;
+  if Size[RootA] < Size[RootB] then begin
+    SwapValue := RootA; RootA := RootB; RootB := SwapValue;
+  end;
+  Parent[RootB] := RootA;
+  Inc(Size[RootA], Size[RootB]);
+end;
+begin
+  Edges[1].U := 0; Edges[1].V := 2; Edges[1].Weight := 1;
+  Edges[2].U := 2; Edges[2].V := 5; Edges[2].Weight := 2;
+  Edges[3].U := 1; Edges[3].V := 4; Edges[3].Weight := 3;
+  Edges[4].U := 0; Edges[4].V := 1; Edges[4].Weight := 4;
+  Edges[5].U := 4; Edges[5].V := 5; Edges[5].Weight := 5;
+  Edges[6].U := 1; Edges[6].V := 3; Edges[6].Weight := 6;
+  Edges[7].U := 2; Edges[7].V := 4; Edges[7].Weight := 7;
+  for I := 1 to M do begin
+    Temp := I;
+    while (Temp > 1) and (Edges[Temp].Weight < Edges[Temp - 1].Weight) do begin
+      SwapEdge := Edges[Temp]; Edges[Temp] := Edges[Temp - 1];
+      Edges[Temp - 1] := SwapEdge; Dec(Temp);
+    end;
+  end;
+  for I := 0 to N - 1 do begin Parent[I] := I; Size[I] := 1; end;
+  Total := 0; Chosen := 0;
+  for I := 1 to M do
+    if Find(Edges[I].U) <> Find(Edges[I].V) then begin
+      Union(Edges[I].U, Edges[I].V);
+      Inc(Total, Edges[I].Weight); Inc(Chosen);
+      WriteLn(Edges[I].U, ' - ', Edges[I].V, ' (w=', Edges[I].Weight, ')');
+      if Chosen = N - 1 then Break;
+    end;
+  WriteLn('MST total: ', Total);
+end.`,
     bubble: `{$mode objfpc}
 program BubbleSort;
 var
@@ -1286,26 +1516,63 @@ begin
   Current := Head;
   while Current <> nil do begin Write(Current^.Value, ' -> '); Current := Current^.Next; end;
   WriteLn('nil');
+end.`,
+        "union-find": `{$mode objfpc}
+program UnionFindDemo;
+const N = 6;
+var Parent, Size: array[0..N - 1] of Integer;
+    I: Integer;
+function DSUFind(X: Integer): Integer;
+begin
+  if Parent[X] <> X then Parent[X] := DSUFind(Parent[X]);
+  DSUFind := Parent[X];
+end;
+procedure DSUUnion(A, B: Integer);
+var RootA, RootB, Temp: Integer;
+begin
+  RootA := DSUFind(A); RootB := DSUFind(B);
+  if RootA = RootB then Exit;
+  if Size[RootA] < Size[RootB] then begin Temp := RootA; RootA := RootB; RootB := Temp; end;
+  Parent[RootB] := RootA;
+  Inc(Size[RootA], Size[RootB]);
+end;
+function DSUConnected(A, B: Integer): Boolean;
+begin
+  DSUConnected := DSUFind(A) = DSUFind(B);
+end;
+begin
+  for I := 0 to N - 1 do begin Parent[I] := I; Size[I] := 1; end;
+  DSUUnion(0, 1);
+  DSUUnion(2, 3);
+  DSUFind(3);
+  DSUUnion(1, 2);
+  WriteLn(DSUConnected(0, 3));
+  DSUUnion(4, 5);
+  WriteLn(DSUConnected(0, 5));
 end.`
     }
 };
 
 const advancedModelIds = [
     "recursion", "backtracking", "quick-sort", "counting-sort", "heap",
+    "divide-conquer",
     "max-heap", "min-heap", "priority-max", "priority-min", "top-k", "segment-tree",
     "brute-force", "sentinel-search"
 ];
 const minHeapPythonCode = `import heapq
 
 values = [8, 3, 6, 2, 7, 1, 5, 4]
-heapq.heapify(values)
-while values:
-    print(heapq.heappop(values), end=" ")`;
+heap = []
+for value in values:
+    heapq.heappush(heap, value)
+while heap:
+    print(heapq.heappop(heap), end=" ")`;
 const maxHeapPythonCode = `import heapq
 
 values = [8, 3, 6, 2, 7, 1, 5, 4]
-heap = [-value for value in values]
-heapq.heapify(heap)
+heap = []
+for value in values:
+    heapq.heappush(heap, -value)
 while heap:
     print(-heapq.heappop(heap), end=" ")`;
 const minHeapCppCode = `#include <functional>
@@ -1460,8 +1727,149 @@ public class Main {
         System.out.println("Top 3: " + heap);
     }
 }`;
+const pascalCoreCodeExamples = {
+    bubble: `{$mode objfpc}
+program BubbleSort;
+var A: array[0..6] of Integer = (5, 2, 8, 1, 6, 3, 7); I, J, T: Integer;
+begin
+  for I := High(A) downto 1 do for J := 0 to I - 1 do
+    if A[J] > A[J + 1] then begin T := A[J]; A[J] := A[J + 1]; A[J + 1] := T; end;
+  for I := Low(A) to High(A) do Write(A[I], ' ');
+end.`,
+    "binary-search": `{$mode objfpc}
+program BinarySearch;
+const A: array[0..8] of Integer = (3, 7, 10, 14, 18, 22, 27, 31, 35);
+var L, R, M, Target: Integer;
+begin
+  Target := 22; L := Low(A); R := High(A);
+  while L <= R do begin M := L + (R - L) div 2; if A[M] = Target then Break;
+    if A[M] < Target then L := M + 1 else R := M - 1;
+  end;
+  if (L <= High(A)) and (A[M] = Target) then WriteLn('index: ', M) else WriteLn('index: -1');
+end.`,
+    "merge-sort": `{$mode objfpc}
+program MergeSort;
+type TIntArray = array of Integer;
+var A: TIntArray; I: Integer;
+procedure Sort(L, R: Integer);
+var M, X, Y, K: Integer; T: TIntArray;
+begin
+  if L >= R then Exit; M := (L + R) div 2; Sort(L, M); Sort(M + 1, R);
+  SetLength(T, R - L + 1); X := L; Y := M + 1; K := 0;
+  while (X <= M) and (Y <= R) do begin
+    if A[X] <= A[Y] then begin T[K] := A[X]; Inc(X); end else begin T[K] := A[Y]; Inc(Y); end; Inc(K);
+  end;
+  while X <= M do begin T[K] := A[X]; Inc(X); Inc(K); end;
+  while Y <= R do begin T[K] := A[Y]; Inc(Y); Inc(K); end;
+  for K := 0 to High(T) do A[L + K] := T[K];
+end;
+begin A := TIntArray.Create(8, 3, 6, 1, 7, 2, 5, 4); Sort(0, High(A));
+  for I := 0 to High(A) do Write(A[I], ' ');
+end.`,
+    stack: `{$mode objfpc}
+program StackDemo;
+var A: array[1..8] of Integer; Top, I: Integer;
+begin Top := 3; A[1] := 12; A[2] := 7; A[3] := 4; Inc(Top); A[Top] := 9;
+  WriteLn('pop: ', A[Top]); Dec(Top); for I := 1 to Top do Write(A[I], ' ');
+end.`,
+    queue: `{$mode objfpc}
+program QueueDemo;
+var A: array[0..7] of Integer; Head, Tail, I: Integer;
+begin Head := 0; Tail := 3; A[0] := 4; A[1] := 8; A[2] := 12;
+  A[Tail] := 9; Inc(Tail); WriteLn('dequeue: ', A[Head]); Inc(Head);
+  for I := Head to Tail - 1 do Write(A[I], ' ');
+end.`,
+    graph: `{$mode objfpc}
+program GraphBFS;
+const N = 6;
+var Adj: array[0..N-1, 0..N-1] of Boolean; Q, Seen: array[0..N-1] of Integer;
+    H, T, U, V: Integer;
+begin
+  Adj[0,1] := True; Adj[0,2] := True; Adj[1,3] := True; Adj[1,4] := True; Adj[2,5] := True; Adj[4,5] := True;
+  H := 0; T := 1; Q[0] := 0; Seen[0] := 1;
+  while H < T do begin U := Q[H]; Inc(H); Write(Chr(Ord('A') + U), ' ');
+    for V := 0 to N - 1 do if Adj[U,V] and (Seen[V] = 0) then begin Seen[V] := 1; Q[T] := V; Inc(T); end;
+  end;
+end.`,
+    "hash-table": `{$mode objfpc}
+program HashTableDemo;
+const Keys: array[0..3] of Integer = (12, 7, 17, 22);
+var Buckets: array[0..4] of Integer; I: Integer;
+begin FillChar(Buckets, SizeOf(Buckets), 0);
+  for I := Low(Keys) to High(Keys) do Inc(Buckets[Keys[I] mod 5]);
+  for I := Low(Buckets) to High(Buckets) do WriteLn(I, ': ', Buckets[I]);
+end.`,
+    bst: `{$mode objfpc}
+program BSTSearch;
+type PNode = ^TNode; TNode = record Value: Integer; L, R: PNode; end;
+var Root: PNode;
+procedure Insert(var N: PNode; V: Integer);
+begin if N = nil then begin New(N); N^.Value := V; N^.L := nil; N^.R := nil; end
+  else if V < N^.Value then Insert(N^.L, V) else Insert(N^.R, V); end;
+function Find(N: PNode; V: Integer): Boolean;
+begin if N = nil then Exit(False); if N^.Value = V then Exit(True);
+  if V < N^.Value then Find := Find(N^.L, V) else Find := Find(N^.R, V); end;
+begin Root := nil; Insert(Root, 8); Insert(Root, 3); Insert(Root, 10); Insert(Root, 6);
+  WriteLn('contains 6: ', Find(Root, 6)); end.`,
+    dp: `{$mode objfpc}
+program FibonacciDP;
+var D: array[0..10] of Integer; I: Integer;
+begin D[0] := 0; D[1] := 1; for I := 2 to 10 do D[I] := D[I-1] + D[I-2];
+  WriteLn('F(10): ', D[10]); end.`,
+    binary: `{$mode objfpc}
+program BinaryStrings;
+var V, B: Integer;
+begin for V := 0 to 7 do begin for B := 2 downto 0 do Write((V shr B) and 1); WriteLn; end; end.`,
+    window: `{$mode objfpc}
+program SlidingWindow;
+const A: array[0..7] of Integer = (2, 1, 5, 1, 3, 2, 6, 1);
+var S, Best, I: Integer;
+begin S := A[0] + A[1] + A[2]; Best := S;
+  for I := 3 to High(A) do begin Inc(S, A[I] - A[I-3]); if S > Best then Best := S; end;
+  WriteLn('maximum window sum: ', Best); end.`,
+    modulo: `{$mode objfpc}
+program ModularArithmetic;
+var A, B, M: Integer;
+begin A := 17; B := 29; M := 12;
+  WriteLn('result: ', ((A mod M) + (B mod M)) mod M); end.`,
+    pointers: `{$mode objfpc}
+program TwoPointers;
+const A: array[0..5] of Integer = (1, 3, 4, 6, 8, 10);
+var L, R, S: Integer;
+begin L := Low(A); R := High(A);
+  while L < R do begin S := A[L] + A[R]; if S = 13 then begin WriteLn(A[L], ' + ', A[R]); Break; end;
+    if S < 13 then Inc(L) else Dec(R); end;
+end.`,
+    "linked-list": `{$mode objfpc}
+program LinkedListDemo;
+type PNode = ^TNode; TNode = record Value: Integer; Next: PNode; end;
+var Head, N: PNode;
+begin Head := nil; New(N); N^.Value := 4; N^.Next := Head; Head := N;
+  New(N); N^.Value := 8; N^.Next := Head; Head := N; N := Head;
+  while N <> nil do begin Write(N^.Value, ' -> '); N := N^.Next; end; WriteLn('nil');
+end.`
+};
+
 const advancedModelCodeExamples = {
     python: {
+        "divide-conquer": `def max_subarray(a, left, right):
+    if left == right:
+        return a[left]
+    mid = (left + right) // 2
+    best_left = max_subarray(a, left, mid)
+    best_right = max_subarray(a, mid + 1, right)
+    left_sum = best = a[mid]
+    for i in range(mid - 1, left - 1, -1):
+        left_sum += a[i]
+        best = max(best, left_sum)
+    right_sum = 0
+    for i in range(mid + 1, right + 1):
+        right_sum += a[i]
+        best = max(best, left_sum + right_sum)
+    return max(best_left, best_right, best)
+
+a = [-2, 1, -3, 4, -1, 2, 1, -5]
+print(max_subarray(a, 0, len(a) - 1))`,
         "brute-force": `values = [2, 7, 11, 15, 3]
 target = 18
 pair = None
@@ -1558,6 +1966,22 @@ build(1, 0, len(values) - 1)
 print(query(1, 0, len(values) - 1, 2, 5))`
     },
     cpp: {
+        "divide-conquer": `#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+int solve(const vector<int>& a, int left, int right) {
+    if (left == right) return a[left];
+    int mid = left + (right - left) / 2;
+    int bestLeft = solve(a, left, mid), bestRight = solve(a, mid + 1, right);
+    int leftSum = 0, bestCross = a[mid];
+    for (int i = mid; i >= left; --i) bestCross = max(bestCross, leftSum += a[i]);
+    leftSum = bestCross;
+    int rightSum = 0;
+    for (int i = mid + 1; i <= right; ++i) { rightSum += a[i]; bestCross = max(bestCross, leftSum + rightSum); }
+    return max({bestLeft, bestRight, bestCross});
+}
+int main() { vector<int> a{-2,1,-3,4,-1,2,1,-5}; cout << solve(a, 0, (int)a.size()-1); }`,
         "brute-force": `#include <iostream>
 #include <vector>
 int main() {
@@ -1672,6 +2096,25 @@ int main() {
 }`
     },
     pascal: {
+        "divide-conquer": `program DivideConquerMaxSubarray;
+type TIntArray = array[0..7] of Integer;
+var A: TIntArray = (-2, 1, -3, 4, -1, 2, 1, -5);
+function Max3(X, Y, Z: Integer): Integer;
+begin Max3 := X; if Y > Max3 then Max3 := Y; if Z > Max3 then Max3 := Z; end;
+function Solve(L, R: Integer): Integer;
+var M, I, S, LeftResult, RightBest, LeftBest, CrossBest, RightSum: Integer;
+begin
+  if L = R then Exit(A[L]);
+  M := (L + R) div 2;
+  LeftResult := Solve(L, M); RightBest := Solve(M + 1, R);
+  S := 0; LeftBest := A[M];
+  for I := M downto L do begin S := S + A[I]; if S > LeftBest then LeftBest := S; end;
+  CrossBest := LeftBest;
+  RightSum := 0;
+  for I := M + 1 to R do begin RightSum := RightSum + A[I]; if LeftBest + RightSum > CrossBest then CrossBest := LeftBest + RightSum; end;
+  Solve := Max3(LeftResult, RightBest, CrossBest);
+end;
+begin WriteLn(Solve(0, 7)); end.`,
         "brute-force": `{$mode objfpc}
 program BruteForcePair;
 const Values: array[0..4] of Integer = (2, 7, 11, 15, 3);
@@ -1803,6 +2246,20 @@ begin
 end.`
     },
     java: {
+        "divide-conquer": `import java.util.*;
+class Main {
+    static int solve(int[] a, int left, int right) {
+        if (left == right) return a[left];
+        int mid = left + (right - left) / 2;
+        int bestLeft = solve(a, left, mid), bestRight = solve(a, mid + 1, right);
+        int leftSum = 0, bestCross = a[mid];
+        for (int i = mid; i >= left; i--) { leftSum += a[i]; bestCross = Math.max(bestCross, leftSum); }
+        int rightSum = 0;
+        for (int i = mid + 1; i <= right; i++) { rightSum += a[i]; bestCross = Math.max(bestCross, leftSum + rightSum); }
+        return Math.max(bestLeft, Math.max(bestRight, bestCross));
+    }
+    public static void main(String[] args) { int[] a = {-2,1,-3,4,-1,2,1,-5}; System.out.println(solve(a, 0, a.length - 1)); }
+}`,
         "brute-force": `class Main {
     public static void main(String[] args) {
         int[] values = {2, 7, 11, 15, 3};
@@ -1951,41 +2408,63 @@ function getSimulationCodeLineIndex() {
             }
             return null;
         }
+        if (activeModel === "divide-conquer") {
+            if (frame.best !== undefined) {
+                return findSimulationCodeLine(
+                    "return max(best_left, best_right, best)",
+                    "return max({bestLeft, bestRight, bestCross})",
+                    "return Math.max(bestLeft, Math.max(bestRight, bestCross))",
+                    "Solve := Max3(LeftResult, RightBest, CrossBest)"
+                );
+            }
+            if (frame.left === frame.right) {
+                return findSimulationCodeLine(
+                    "if left == right", "if (left == right)",
+                    "if (left == right)", "if L = R then"
+                );
+            }
+            return findSimulationCodeLine(
+                "mid = (left + right) // 2", "int mid = left + (right - left) / 2",
+                "int mid = left + (right - left) / 2", "M := (L + R) div 2"
+            );
+        }
         if (activeModel === "recursion") {
             return frame.message.includes("điều kiện dừng")
-                ? findSimulationCodeLine("if n <= 1", "if (n <= 1)")
-                : findSimulationCodeLine("return n * factorial");
+                ? findSimulationCodeLine("if n <= 1", "if (n <= 1)", "if N <= 1 then")
+                : findSimulationCodeLine("return n * factorial", "Factorial := N * Factorial(N - 1)");
         }
         if (activeModel === "backtracking") {
             return frame.message.includes("Tìm thấy")
-                ? findSimulationCodeLine("print(path)", "for (int value : values)")
-                : findSimulationCodeLine("permutations(values[:index]", "permute(values, index + 1)");
+                ? findSimulationCodeLine("print(path)", "for (int value : values)", "System.out.print(value", "for I := 0 to 2 do Write")
+                : findSimulationCodeLine("permutations(values[:index]", "permute(values, index + 1)", "permute(depth + 1)", "Permute(Depth + 1)");
         }
         if (activeModel === "quick-sort") {
-            if (frame.message.includes("Pivot")) return findSimulationCodeLine("pivot = values[high]", "int pivot = a[high]");
-            if (frame.message.includes("≤")) return findSimulationCodeLine("if values[current] <= pivot", "if (a[current] <= pivot)");
-            if (frame.message.includes("vị trí")) return findSimulationCodeLine("values[boundary], values[high]", "std::swap(a[boundary]");
-            return findSimulationCodeLine("quick_sort(values, low", "quickSort(a, low");
+            if (frame.message.includes("Pivot")) return findSimulationCodeLine("pivot = values[high]", "int pivot = a[high]", "int pivot = values[high]", "Pivot := Values[HighIndex]");
+            if (frame.message.includes("≤")) return findSimulationCodeLine("if values[current] <= pivot", "if (a[current] <= pivot)", "if (values[i] <= pivot)", "if Values[I] <= Pivot then");
+            if (frame.message.includes("vị trí")) return findSimulationCodeLine("values[boundary], values[high]", "std::swap(a[boundary]", "values[boundary] = values[high]", "Values[Boundary] := Values[HighIndex]");
+            return findSimulationCodeLine("quick_sort(values, low, boundary - 1)", "quickSort(a, low, boundary - 1)", "quickSort(values, low, boundary - 1)", "QuickSort(Values, LowIndex, Boundary - 1)");
         }
         if (activeModel === "counting-sort") {
             return frame.message.includes("Ghi giá trị")
-                ? findSimulationCodeLine("sorted_values.extend", "while (count[value]--)")
-                : findSimulationCodeLine("counts[value] += 1", "++count[value]");
+                ? findSimulationCodeLine("sorted_values.extend", "while (count[value]--)", "while (counts[value]-- > 0)", "while Counts[Value] > 0")
+                : findSimulationCodeLine("counts[value] += 1", "++count[value]", "counts[value]++", "Inc(Counts[Values[I]])");
         }
         if (activeModel === "heap" || activeModel.includes("heap") || activeModel.startsWith("priority-")) {
-            return frame.message.includes("Thêm")
-                ? findSimulationCodeLine("heapq.heappush", "heap.push(value)")
-                : findSimulationCodeLine("heapq.heappop", "heap.pop()");
+            const isPushStep = frame.message.includes("Thêm") || frame.message.includes("Sift up") || frame.message.includes("Đã xét");
+            return isPushStep
+                ? findSimulationCodeLine("heapq.heappush", "heap.push(value)", "heap.add(value)", "Push(Values[I])")
+                : findSimulationCodeLine("heapq.heappop", "heap.pop()", "heap.poll()", "Pop, ' '");
         }
         if (activeModel === "top-k") {
-            return frame.message.includes("Thêm")
-                ? findSimulationCodeLine("heapq.heappush", "heap.push(value)")
-                : findSimulationCodeLine("heapq.heappop", "heap.pop()");
+            const isPushStep = frame.message.includes("Thêm") || frame.message.includes("Sift up") || frame.message.includes("Đã xét");
+            return isPushStep
+                ? findSimulationCodeLine("heapq.heappush", "heap.push(value)", "heap.add(value)", "Push(Values[I])")
+                : findSimulationCodeLine("heapq.heappop", "heap.pop()", "heap.poll()", "Removed := Pop");
         }
         if (activeModel === "segment-tree") {
             return frame.message.includes("Tạo nút")
-                ? findSimulationCodeLine("tree[node] = tree[node * 2]", "tree[node] = tree[node * 2]")
-                : findSimulationCodeLine("def query(", "int query(", "query(node * 2");
+                ? findSimulationCodeLine("tree[node] = tree[node * 2]", "Tree[Node] := Tree[Node * 2]")
+                : findSimulationCodeLine("def query(", "int query(", "static int query(", "function Query(");
         }
     }
 
@@ -2054,16 +2533,21 @@ function getSimulationCodeLineIndex() {
 
     if (activeModel === "binary-search") {
         if (!binarySearchState.steps) return null;
-        if (binarySearchState.action === "found") {
-            return findSimulationCodeLine(
-                "if values[middle] == target", "if (values[mid] == target)",
-                "if (values[middle] == target)", "if Values[Middle] = Target"
-            );
+        if (binarySearchState.action === "done") {
+            if (binarySearchState.mode === "binary_search") {
+                return findSimulationCodeLine("values[index] == target", "values[first] == target", "a[i] == x", "(A[I] = X)");
+            }
+            return binarySearchState.mode === "upper_bound"
+                ? findSimulationCodeLine("return low  # upper_bound", "int after = low", "return low; // upper_bound", "UpperBound := L")
+                : findSimulationCodeLine("return low  # lower_bound", "int first = low", "return low; // lower_bound", "LowerBound := L");
         }
         if (binarySearchState.action === "move-low") {
-            return findSimulationCodeLine("low = middle + 1", "low = mid + 1", "LowIndex := Middle + 1");
+            return findSimulationCodeLine("low = middle + 1", "low = mid + 1", "L := M+1", "LowIndex := Middle + 1");
         }
-        return findSimulationCodeLine("high = middle - 1", "high = mid - 1", "HighIndex := Middle - 1");
+        if (binarySearchState.action === "move-high") {
+            return findSimulationCodeLine("high = middle", "high = mid", "R := M", "HighIndex := Middle");
+        }
+        return null;
     }
 
     if (activeModel === "merge-sort") {
@@ -2104,8 +2588,34 @@ function getSimulationCodeLineIndex() {
     if (activeModel === "kruskal") {
         if (!kruskalState.steps) return null;
         return kruskalState.rejected.includes(kruskalState.current)
-            ? findSimulationCodeLine("if ru != rv:", "if (a != b)", "if(a!=b)")
-            : findSimulationCodeLine("parent[ru] = rv", "p[a]=b", "parent[a]=b");
+            ? findSimulationCodeLine(
+                "if ru != rv:", "if (a != b)", "if(a!=b)",
+                "if RootA = RootB then Exit"
+            )
+            : findSimulationCodeLine(
+                "parent[ru] = rv", "p[a]=b", "parent[a]=b",
+                "Parent[RootB] := RootA"
+            );
+    }
+
+    if (activeModel === "union-find") {
+        const operation = unionFindState.current;
+        if (!unionFindState.steps || !operation) return null;
+        const a = unionFindVertices.indexOf(operation.a);
+        const b = unionFindVertices.indexOf(operation.b);
+        if (operation.type === "union") {
+            return findSimulationCodeLine(
+                `dsu.union(${a}, ${b})`, `dsu.unite(${a}, ${b})`,
+                `dsu.union(${a}, ${b})`, `DSUUnion(${a}, ${b})`
+            );
+        }
+        if (operation.type === "find") {
+            return findSimulationCodeLine("dsu.find(3)", "dsu.find(3)", "dsu.find(3)", "DSUFind(3)");
+        }
+        return findSimulationCodeLine(
+            `dsu.connected(${a}, ${b})`, `dsu.connected(${a}, ${b})`,
+            `dsu.connected(${a}, ${b})`, `DSUConnected(${a}, ${b})`
+        );
     }
 
     if (activeModel === "hash-table") {
@@ -2206,7 +2716,7 @@ function getSimulationCodeLineIndex() {
         if (lastDataStructureAction === "append") {
             return findSimulationCodeLine(
                 "current.next = Node(value)", "current->next = new Node{value, nullptr}",
-                "current.next = new Node(value)", "Current^.Next := Node"
+                "current.next = new Node(value, null)", "Current^.Next := Node"
             );
         }
         if (lastDataStructureAction === "delete") {
@@ -2225,7 +2735,13 @@ function getSimulationCodeLineIndex() {
 }
 
 function updateSimulationCodeHighlight(keepLineVisible = false) {
-    const lineIndex = getSimulationCodeLineIndex();
+    let lineIndex = null;
+    try {
+        lineIndex = getSimulationCodeLineIndex();
+    } catch (error) {
+        // A missing source line must never stop the visual simulation itself.
+        console.warn("Không tìm được dòng mã cần tô sáng:", error);
+    }
     if (lineIndex === null) {
         simulationCodeLineHighlight.classList.remove("is-visible");
         return;
@@ -2263,7 +2779,8 @@ function syncSimulationCodeTemplate() {
         const hasTemplate = activeModel === "pathfinding"
             ? Boolean(simulationCodeTemplates[option.value])
             : Boolean(languageExamples && languageExamples[activeModel]) ||
-                Boolean(advancedModelCodeExamples[option.value] && advancedModelCodeExamples[option.value][activeModel]);
+                Boolean(advancedModelCodeExamples[option.value] && advancedModelCodeExamples[option.value][activeModel]) ||
+                (option.value === "pascal" && Boolean(pascalCoreCodeExamples[activeModel]));
         option.hidden = !hasTemplate;
     });
     const selectedOption = simulationLanguage.selectedOptions[0];
@@ -2282,7 +2799,9 @@ function syncSimulationCodeTemplate() {
         ? simulationCodeTemplates[language]
         : modelCodeExamples[language] && modelCodeExamples[language][activeModel]
             ? modelCodeExamples[language][activeModel]
-            : advancedModelCodeExamples[language][activeModel];
+            : advancedModelCodeExamples[language] && advancedModelCodeExamples[language][activeModel]
+                ? advancedModelCodeExamples[language][activeModel]
+                : language === "pascal" ? pascalCoreCodeExamples[activeModel] : undefined;
     if (activeModel === "graph") {
         template = language === "cpp"
             ? template.replace("__MODE_BFS__", graphMode === "bfs" ? "true" : "false")
@@ -2470,6 +2989,15 @@ function runWasmCode(language, code, onStatus) {
 }
 
 const modelInfo = {
+    "divide-conquer": {
+        title: "Chia để trị.<br><span>Chia, giải, kết hợp.</span>",
+        description: "Tìm tổng đoạn con lớn nhất: chia mảng, giải từng nửa rồi so sánh với đoạn cắt qua điểm giữa.",
+        idea: "Đáp án nằm ở nửa trái, nửa phải hoặc băng qua điểm chia.",
+        complexity: "O(n log n) thời gian · O(log n) ngăn xếp",
+        resource: "#tai-nguyen",
+        label: "ĐOẠN CON · CHIA ĐỂ TRỊ",
+        formula: "solve(left) + solve(right) + <span class=\"code-accent\">crossing</span>;"
+    },
     bubble: {
         title: "Thử nghiệm.<br><span>Quan sát. Hiểu sâu.</span>",
         description: "So sánh các cặp phần tử liền kề; mỗi lượt đẩy phần tử lớn nhất về cuối dãy.",
@@ -2532,6 +3060,15 @@ const modelInfo = {
         resource: "#tai-nguyen",
         label: "KRUSKAL · CÂY KHUNG NHỎ NHẤT",
         formula: "edge(u,v): <span class=\"code-accent\">find(u) ≠ find(v)</span> → union;"
+    },
+    "union-find": {
+        title: "Union-Find.<br><span>Gộp tập hợp, tìm đại diện.</span>",
+        description: "A–F là sáu đỉnh (tương ứng chỉ số 0–5 trong mã). Mũi tên chỉ từ nút con tới parent; gốc là nút tự làm cha. Màu giống nhau nghĩa là cùng tập.",
+        idea: "find lần theo parent đến gốc rồi nén đường đi. union nối hai gốc, treo cây nhỏ dưới cây lớn; connected so sánh hai gốc.",
+        complexity: "O(α(n)) khấu hao mỗi thao tác · O(n) bộ nhớ",
+        resource: "#tai-nguyen",
+        label: "DSU · parent / root",
+        formula: "find(x): cha đến gốc · union(a,b): nối hai gốc · connected(a,b): <span class=\"code-accent\">so sánh gốc</span>"
     },
     pathfinding: {
         title: "Tìm đường trên lưới.<br><span>Đi tới đích, tránh vật cản.</span>",
@@ -2763,6 +3300,14 @@ const kruskalEdges = [
     { u: "A", v: "B", w: 4 }, { u: "E", v: "F", w: 5 }, { u: "B", v: "D", w: 6 }, { u: "C", v: "E", w: 7 }
 ];
 let kruskalState = { index: 0, parent: ["A", "B", "C", "D", "E", "F"], chosen: [], rejected: [], current: null, total: 0, steps: 0 };
+const unionFindVertices = ["A", "B", "C", "D", "E", "F"];
+const unionFindOperations = [
+    { type: "union", a: "A", b: "B" }, { type: "union", a: "C", b: "D" },
+    { type: "find", a: "D" }, { type: "union", a: "B", b: "C" },
+    { type: "connected", a: "A", b: "D" }, { type: "union", a: "E", b: "F" },
+    { type: "connected", a: "A", b: "F" }
+];
+let unionFindState = { parent: [...unionFindVertices], size: unionFindVertices.map(() => 1), index: 0, current: null, result: null, components: unionFindVertices.length, steps: 0 };
 const movementSize = 9;
 const movementStart = { row: 0, col: 0 };
 const movementGoal = { row: movementSize - 1, col: movementSize - 1 };
@@ -3063,22 +3608,22 @@ function renderGraph() {
 }
 
 function renderKruskal() {
-    const svg = makeSvgElement("svg", { viewBox: "0 0 360 200", class: "graph-board", role: "img", "aria-label": "Mô phỏng thuật toán Kruskal" });
+    const svg = makeSvgElement("svg", { viewBox: "0 0 360 200", class: "graph-board kruskal-board", role: "img", "aria-label": "Mô hình đồ thị có trọng số đang mô phỏng thuật toán Kruskal" });
     const pointById = Object.fromEntries(graphPoints.map((point) => [point.id, point]));
     kruskalEdges.forEach((edge, index) => {
         const a = pointById[edge.u], b = pointById[edge.v];
         const selected = kruskalState.chosen.includes(index);
         const rejected = kruskalState.rejected.includes(index);
         const current = kruskalState.current === index;
-        const line = makeSvgElement("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: selected ? "#22c55e" : current ? (rejected ? "#ef4444" : "#f59e0b") : "#94a3b8", "stroke-width": selected || current ? 4 : 2, "stroke-dasharray": rejected ? "5 4" : "none" });
+        const line = makeSvgElement("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: `kruskal-edge${selected ? " is-selected" : ""}${current ? (rejected ? " is-rejected" : "") + " is-current" : ""}`, "stroke-dasharray": rejected ? "5 4" : "none" });
         svg.append(line);
-        const weight = makeSvgElement("text", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 5, "text-anchor": "middle", fill: "#111827", "font-size": 12, "font-weight": 700 });
+        const weight = makeSvgElement("text", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 5, class: `kruskal-weight${current ? " is-current" : ""}`, "text-anchor": "middle" });
         weight.textContent = String(edge.w);
         svg.append(weight);
     });
     graphPoints.forEach((point) => {
-        const circle = makeSvgElement("circle", { cx: point.x, cy: point.y, r: 17, fill: "#fff", stroke: "#2563eb", "stroke-width": 3 });
-        const label = makeSvgElement("text", { x: point.x, y: point.y + 4, "text-anchor": "middle", fill: "#111827", "font-size": 12, "font-weight": 700 });
+        const circle = makeSvgElement("circle", { cx: point.x, cy: point.y, r: 17, class: "kruskal-vertex" });
+        const label = makeSvgElement("text", { x: point.x, y: point.y + 4, class: "kruskal-vertex-label", "text-anchor": "middle" });
         label.textContent = point.id; svg.append(circle, label);
     });
     modelCanvas.replaceChildren(svg);
@@ -3088,6 +3633,100 @@ function renderKruskal() {
     else {
         const edge = kruskalEdges[kruskalState.current];
         setStatus(`${edge.u}—${edge.v} (w=${edge.w}): ${kruskalState.rejected.includes(kruskalState.current) ? "bỏ qua vì tạo chu trình" : "chọn để nối hai thành phần"}. Tổng hiện tại: ${kruskalState.total}.`);
+    }
+}
+
+function unionFindRoot(vertex, parents = unionFindState.parent) {
+    const start = unionFindVertices.indexOf(vertex);
+    if (start < 0) return null;
+    let root = vertex;
+    while (parents[unionFindVertices.indexOf(root)] !== root) {
+        root = parents[unionFindVertices.indexOf(root)];
+    }
+    // Compress the full path so every find operation applies the same DSU rule.
+    let current = vertex;
+    while (parents[unionFindVertices.indexOf(current)] !== current) {
+        const index = unionFindVertices.indexOf(current);
+        const next = parents[index];
+        parents[index] = root;
+        current = next;
+    }
+    return root;
+}
+
+function renderUnionFind() {
+    const svg = makeSvgElement("svg", { viewBox: "0 0 360 205", width: "360", height: "205", preserveAspectRatio: "xMidYMid meet", class: "graph-board union-find-board", role: "img", "aria-label": "Mô phỏng đồ thị 2D Union-Find: các đỉnh, gốc đại diện và liên kết cha" });
+    const palette = ["#2563eb", "#7c3aed", "#059669", "#ea580c", "#db2777", "#0891b2"];
+    const operation = unionFindState.current;
+    const activeVertices = operation ? [operation.a, operation.b].filter(Boolean) : [];
+    const acceptedUnion = operation?.type === "union" && unionFindState.result;
+    const connectedResult = operation?.type === "connected" ? unionFindState.result : null;
+    const defs = makeSvgElement("defs", {});
+    const arrow = makeSvgElement("marker", { id: "union-find-arrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto" });
+    arrow.append(makeSvgElement("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#475569" }));
+    defs.append(arrow);
+    svg.append(defs);
+    const points = [
+        { id: "A", x: 60, y: 55 }, { id: "B", x: 145, y: 55 }, { id: "C", x: 230, y: 55 },
+        { id: "D", x: 315, y: 55 }, { id: "E", x: 120, y: 145 }, { id: "F", x: 240, y: 145 }
+    ];
+    const pointById = Object.fromEntries(points.map((point) => [point.id, point]));
+    unionFindVertices.forEach((vertex, index) => {
+        const parent = unionFindState.parent[index];
+        if (parent === vertex) return;
+        const from = pointById[vertex], to = pointById[parent];
+        const isNewUnionLink = acceptedUnion && operation.roots?.[1] === vertex;
+        const isCompressedLink = operation?.compressed?.includes(vertex);
+        const edgeClass = ["uf-edge", isNewUnionLink && "is-linking", isCompressedLink && "is-compressed"]
+            .filter(Boolean).join(" ");
+        const dx = to.x - from.x, dy = to.y - from.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const ux = dx / distance, uy = dy / distance;
+        const nodeRadius = 20;
+        svg.append(makeSvgElement("line", {
+            x1: from.x + ux * nodeRadius, y1: from.y + uy * nodeRadius,
+            x2: to.x - ux * (nodeRadius + 3), y2: to.y - uy * (nodeRadius + 3),
+            stroke: palette[unionFindVertices.indexOf(unionFindRoot(vertex))],
+            "stroke-width": 3, "marker-end": "url(#union-find-arrow)", class: edgeClass
+        }));
+    });
+    points.forEach((point) => {
+        const root = unionFindRoot(point.id);
+        const isCurrent = activeVertices.includes(point.id);
+        const isRoot = unionFindState.parent[unionFindVertices.indexOf(point.id)] === point.id;
+        const connectedClass = connectedResult === null || !isCurrent
+            ? ""
+            : connectedResult ? "is-connected" : "is-disconnected";
+        const isUnionRoot = acceptedUnion && operation.roots?.includes(point.id);
+        const nodeClass = ["uf-node", isCurrent && "is-active", isRoot && "is-root", isUnionRoot && "is-union-root", connectedClass]
+            .filter(Boolean).join(" ");
+        const color = palette[unionFindVertices.indexOf(root)];
+        svg.append(makeSvgElement("circle", { cx: point.x, cy: point.y, r: 18, fill: "#fff", stroke: isCurrent ? "#f59e0b" : color, "stroke-width": isCurrent ? 5 : 3, class: nodeClass }));
+        const label = makeSvgElement("text", { x: point.x, y: point.y + 4, "text-anchor": "middle", fill: "#111827", "font-size": 12, "font-weight": 700 });
+        label.textContent = point.id;
+        svg.append(label);
+        const parentLabel = makeSvgElement("text", { x: point.x, y: point.y + 31, "text-anchor": "middle", fill: "#475569", "font-size": 10 });
+        parentLabel.textContent = `cha: ${unionFindState.parent[unionFindVertices.indexOf(point.id)]}`;
+        svg.append(parentLabel);
+    });
+    modelCanvas.replaceChildren(svg);
+    setStepLabel(`${unionFindState.steps} thao tác · ${unionFindState.components} tập`, null);
+    if (!operation) setStatus("Ban đầu mỗi đỉnh là một tập riêng. Mũi nối đi từ nút con đến cha; gốc có parent trỏ về chính nó.");
+    else if (operation.type === "union") {
+        const [rootA, rootB] = operation.roots;
+        setStatus(unionFindState.result
+            ? `union(${operation.a}, ${operation.b}): find trả về ${rootA} và ${rootB}; nối gốc ${rootB} vào ${rootA}. Còn ${unionFindState.components} tập.`
+            : `union(${operation.a}, ${operation.b}): cả hai đã có gốc ${rootA}, nên không đổi cấu trúc. Còn ${unionFindState.components} tập.`);
+    } else if (operation.type === "find") {
+        setStatus(`find(${operation.a}) = ${unionFindState.result}. Đường đi tới gốc được nén để lần tìm sau ngắn hơn.`);
+    } else {
+        const rootA = unionFindRoot(operation.a), rootB = unionFindRoot(operation.b);
+        setStatus(`connected(${operation.a}, ${operation.b}): find trả về ${rootA} và ${rootB} → ${rootA === rootB ? "cùng tập, có kết nối" : "khác tập, chưa kết nối"}.`);
+    }
+    if (unionFindState.index >= unionFindOperations.length) {
+        const last = unionFindState.current;
+        const lastResult = last?.type === "connected" ? ` Kết quả cuối: connected(${last.a}, ${last.b}) = ${unionFindState.result}.` : "";
+        setStatus(`Hoàn tất.${lastResult} Còn ${unionFindState.components} tập hợp.`);
     }
 }
 
@@ -3250,6 +3889,30 @@ function isAdvancedModel(model = activeModel) {
 }
 
 function createAlgorithmFrames(model) {
+    if (model === "divide-conquer") {
+        const values = [-2, 1, -3, 4, -1, 2, 1, -5];
+        const frames = [];
+        const solve = (left, right, depth = 0) => {
+            if (left === right) {
+                frames.push({ kind: model, values, left, right, depth, message: `Trường hợp cơ sở: đoạn [${left}, ${right}] có tổng ${values[left]}.` });
+                return values[left];
+            }
+            const mid = Math.floor((left + right) / 2);
+            frames.push({ kind: model, values, left, right, mid, depth, message: `Chia đoạn [${left}, ${right}] tại ${mid} thành hai bài toán con.` });
+            const a = solve(left, mid, depth + 1);
+            const b = solve(mid + 1, right, depth + 1);
+            let leftSum = 0, bestLeft = -Infinity;
+            for (let i = mid; i >= left; i--) { leftSum += values[i]; bestLeft = Math.max(bestLeft, leftSum); }
+            let rightSum = 0, bestRight = -Infinity;
+            for (let i = mid + 1; i <= right; i++) { rightSum += values[i]; bestRight = Math.max(bestRight, rightSum); }
+            const cross = bestLeft + bestRight;
+            const best = Math.max(a, b, cross);
+            frames.push({ kind: model, values, left, right, mid, depth, best, cross, message: `Kết hợp: trái ${a}, phải ${b}, cắt giữa ${cross}; chọn ${best}.` });
+            return best;
+        };
+        solve(0, values.length - 1);
+        return frames;
+    }
     if (model === "brute-force") {
         const frames = [{
             kind: "brute-force",
@@ -3914,6 +4577,14 @@ function renderAlgorithmModel() {
             results.append(item);
         });
         board.append(results);
+    } else if (frame.kind === "divide-conquer") {
+        board = document.createElement("div");
+        board.className = "algorithm-2d-board";
+        board.append(createAlgorithmCells("MẢNG MẪU", frame.values, frame.mid ?? frame.left, Array.from({ length: frame.right - frame.left + 1 }, (_, i) => frame.left + i)));
+        const result = document.createElement("div");
+        result.className = "algo-result";
+        result.textContent = frame.best === undefined ? `Đang xét đoạn [${frame.left}, ${frame.right}]${frame.mid === undefined ? "" : ` · điểm chia ${frame.mid}`}` : `Tổng tốt nhất của đoạn này: ${frame.best} · qua điểm chia: ${frame.cross}`;
+        board.append(result);
     } else if (frame.kind === "quick-sort") {
         board = renderAlgorithmBars(frame);
     } else if (frame.kind === "counting-sort") {
@@ -4316,6 +4987,7 @@ function captureModelStepState() {
             seen: [...graphState.seen]
         },
         kruskalState: { ...kruskalState, parent: [...kruskalState.parent], chosen: [...kruskalState.chosen], rejected: [...kruskalState.rejected] },
+        unionFindState: { ...unionFindState, parent: [...unionFindState.parent], size: [...unionFindState.size], current: unionFindState.current ? { ...unionFindState.current } : null },
         movementState: {
             ...movementState,
             path: movementState.path.map((position) => ({ ...position })),
@@ -4363,6 +5035,7 @@ function restoreModelStepState(snapshot) {
         seen: [...snapshot.graphState.seen]
     };
     kruskalState = { ...snapshot.kruskalState, parent: [...snapshot.kruskalState.parent], chosen: [...snapshot.kruskalState.chosen], rejected: [...snapshot.kruskalState.rejected] };
+    unionFindState = { ...snapshot.unionFindState, parent: [...snapshot.unionFindState.parent], size: [...snapshot.unionFindState.size], current: snapshot.unionFindState.current ? { ...snapshot.unionFindState.current } : null };
     movementState = {
         ...snapshot.movementState,
         path: snapshot.movementState.path.map((position) => ({ ...position })),
@@ -4415,6 +5088,7 @@ function isModelComplete() {
     if (activeModel === "merge-sort") return mergeState.width >= mergeInput.length;
     if (activeModel === "graph") return graphState.frontier.length === 0;
     if (activeModel === "kruskal") return kruskalState.chosen.length === graphPoints.length - 1 || kruskalState.index >= kruskalEdges.length;
+    if (activeModel === "union-find") return unionFindState.index >= unionFindOperations.length;
     if (activeModel === "bst") return bstNext >= bstInsertions.length;
     if (activeModel === "dp") return dpNext > 10;
     if (activeModel === "binary") return binaryCount >= 2 ** binarySize;
@@ -4427,7 +5101,7 @@ function isModelComplete() {
 
 function renderModel() {
     syncSimulationCodeTemplate();
-    modelCanvas.classList.toggle("is-2d", isAdvancedModel() || activeModel === "kruskal");
+    modelCanvas.classList.toggle("is-2d", isAdvancedModel() || activeModel === "kruskal" || activeModel === "union-find");
     if (activeModel === "bubble") renderBubble();
     if (activeModel === "binary-search") renderBinarySearch();
     if (activeModel === "merge-sort") renderMergeSort();
@@ -4435,6 +5109,7 @@ function renderModel() {
     if (activeModel === "queue") renderQueue();
     if (activeModel === "graph") renderGraph();
     if (activeModel === "kruskal") renderKruskal();
+    if (activeModel === "union-find") renderUnionFind();
     if (activeModel === "pathfinding") renderPathfinding();
     if (activeModel === "hash-table") renderHashTable();
     if (activeModel === "bst") renderBst();
@@ -4469,6 +5144,8 @@ function renderModelControls() {
         modelControls.querySelector("#graph-mode").value = graphMode;
     } else if (activeModel === "kruskal") {
         modelControls.innerHTML = "<p class=\"model-hint\">Đồ thị mẫu có 6 đỉnh và 7 cạnh có trọng số. Cạnh được xét theo thứ tự tăng dần; cạnh xanh thuộc cây khung, cạnh nét đứt bị loại do tạo chu trình.</p>";
+    } else if (activeModel === "union-find") {
+        modelControls.innerHTML = "<p class=\"model-hint\">Đọc nhãn “cha” để xem parent của mỗi đỉnh; nút có cha là chính nó chính là gốc đại diện. Mỗi lần bấm “Từng bước” chạy một lệnh mẫu: union gộp hai gốc khác nhau, find tìm gốc và rút ngắn đường cha, connected kiểm tra hai gốc có trùng nhau không. Các đỉnh cùng màu thuộc cùng một tập.</p>";
     } else if (activeModel === "pathfinding") {
         modelControls.innerHTML = "<label for=\"movement-algorithm\">Thuật toán</label><select id=\"movement-algorithm\"><option value=\"bfs\">BFS · tìm theo lớp</option><option value=\"astar\">A* · có heuristic</option></select><p class=\"model-hint\">Cho phép đi 8 hướng; vật cản không thể đi xuyên qua. Chạy tự động để xem nhân vật trượt trên lộ trình.</p>";
         modelControls.querySelector("#movement-algorithm").value = movementAlgorithm;
@@ -4516,6 +5193,7 @@ function resetModel() {
     if (activeModel === "queue") queueValues = [4, 8, 12];
     if (activeModel === "graph") graphState = { mode: graphMode, frontier: ["A"], visited: [], seen: ["A"], current: null, codeAction: null, steps: 0 };
     if (activeModel === "kruskal") kruskalState = { index: 0, parent: ["A", "B", "C", "D", "E", "F"], chosen: [], rejected: [], current: null, total: 0, steps: 0 };
+    if (activeModel === "union-find") unionFindState = { parent: [...unionFindVertices], size: unionFindVertices.map(() => 1), index: 0, current: null, result: null, components: unionFindVertices.length, steps: 0 };
     if (activeModel === "pathfinding") {
         movementState = {
             phase: "idle",
@@ -4570,7 +5248,7 @@ function resetModel() {
     modelResource.href = info.resource;
     modelProblemLabel.textContent = info.label;
     modelFormula.innerHTML = info.formula;
-    modelDimensionLabel.textContent = isAdvancedModel() || activeModel === "kruskal" ? "MÔ PHỎNG 2D TƯƠNG TÁC" : "MÔ HÌNH 3D TƯƠNG TÁC";
+    modelDimensionLabel.textContent = isAdvancedModel() || activeModel === "kruskal" || activeModel === "union-find" ? "MÔ PHỎNG 2D TƯƠNG TÁC" : "MÔ HÌNH 3D TƯƠNG TÁC";
     renderModelControls();
     setStatus(activeModel === "linked-list" ? "Chọn một thao tác để thay đổi liên kết giữa các nút." : "Mô hình đã sẵn sàng. Bắt đầu hoặc đi từng bước.");
     renderModel();
@@ -4660,6 +5338,46 @@ function stepModel() {
         }
         kruskalState.steps += 1;
     }
+    if (activeModel === "union-find" && !isModelComplete()) {
+        const operation = unionFindOperations[unionFindState.index++];
+        unionFindState.current = { ...operation };
+        const compressed = new Set();
+        [operation.a, operation.b].filter(Boolean).forEach((start) => {
+            let vertex = start;
+            while (unionFindState.parent[unionFindVertices.indexOf(vertex)] !== vertex) {
+                compressed.add(vertex);
+                vertex = unionFindState.parent[unionFindVertices.indexOf(vertex)];
+            }
+        });
+        unionFindState.current.compressed = [...compressed];
+        if (operation.type === "find") {
+            const root = unionFindRoot(operation.a);
+            let vertex = operation.a;
+            while (unionFindState.parent[unionFindVertices.indexOf(vertex)] !== vertex) {
+                const next = unionFindState.parent[unionFindVertices.indexOf(vertex)];
+                unionFindState.parent[unionFindVertices.indexOf(vertex)] = root;
+                vertex = next;
+            }
+            unionFindState.result = root;
+        } else if (operation.type === "union") {
+            let rootA = unionFindRoot(operation.a), rootB = unionFindRoot(operation.b);
+            unionFindState.result = rootA !== rootB;
+            if (rootA !== rootB) {
+                let indexA = unionFindVertices.indexOf(rootA), indexB = unionFindVertices.indexOf(rootB);
+                if (unionFindState.size[indexA] < unionFindState.size[indexB]) {
+                    [rootA, rootB] = [rootB, rootA];
+                    [indexA, indexB] = [indexB, indexA];
+                }
+                unionFindState.current.roots = [rootA, rootB];
+                unionFindState.parent[indexB] = rootA;
+                unionFindState.size[indexA] += unionFindState.size[indexB];
+                unionFindState.components -= 1;
+            } else unionFindState.current.roots = [rootA, rootB];
+        } else {
+            unionFindState.result = unionFindRoot(operation.a) === unionFindRoot(operation.b);
+        }
+        unionFindState.steps += 1;
+    }
     if (activeModel === "pathfinding") {
         if (movementState.phase === "idle") {
             findMovementPath();
@@ -4723,11 +5441,22 @@ function rewindModel() {
     renderModel();
 }
 
+function startUnionFindPlayback() {
+    if (activeModel !== "union-find" || isModelComplete()) return;
+    stepModel();
+    if (!isModelComplete()) autoButton.click();
+}
+
 modelSelect.addEventListener("change", () => {
     cancelSimulationCodeRun();
     activeModel = modelSelect.value;
     if (activeModel === "graph") graphMode = "bfs";
     resetModel();
+    if (activeModel === "union-find") {
+        modelCanvas.classList.add("is-2d");
+        modelCanvas.scrollIntoView({ behavior: "smooth", block: "center" });
+        startUnionFindPlayback();
+    }
 });
 
 document.querySelectorAll(".open-model").forEach((button) => {
@@ -4737,7 +5466,12 @@ document.querySelectorAll(".open-model").forEach((button) => {
         if (activeModel === "graph") graphMode = button.dataset.traversal || "bfs";
         modelSelect.value = activeModel;
         resetModel();
-        document.querySelector("#mo-phong").scrollIntoView({ behavior: "smooth" });
+        const simulationSection = document.querySelector("#mo-phong");
+        if (simulationSection) {
+            simulationSection.scrollIntoView({ behavior: "smooth", block: "start" });
+            history.replaceState(null, "", "#mo-phong");
+        }
+        if (activeModel === "union-find") startUnionFindPlayback();
     });
 });
 
@@ -4992,24 +5726,25 @@ autoButton.addEventListener("click", () => {
         return;
     }
     if (activeModel === "linked-list" || isModelComplete()) return;
+    const stepDelay = activeModel === "union-find" ? 850 : 650;
     autoTimer = window.setInterval(() => {
         stepModel();
         if (isModelComplete()) {
             pauseModel();
             updateModelControls();
         }
-    }, 650);
+    }, stepDelay);
     updateModelControls();
 });
 
 const QUIZ_BANK_SIZE = 7000;
-const QUIZ_QUESTIONS_PER_TEST = 6;
+const QUIZ_QUESTIONS_PER_TEST = 10;
 const quizTopicIds = [
     "bubble", "binary-search", "merge-sort", "stack", "queue", "graph", "pathfinding",
     "hash-table", "bst", "dp", "binary", "window", "modulo", "pointers", "linked-list",
     "recursion", "backtracking", "quick-sort", "counting-sort", "heap", "max-heap",
     "min-heap", "priority-max", "priority-min", "top-k", "segment-tree",
-    "brute-force", "sentinel-search"
+    "brute-force", "sentinel-search", "union-find", "divide-conquer"
 ];
 
 function shuffleQuizItems(items) {
@@ -5075,6 +5810,22 @@ function createQuizQuestion(index) {
     const topic = quizTopicIds[index % quizTopicIds.length];
     const variant = Math.floor(index / quizTopicIds.length);
     const random = createQuizRandom(index + 1);
+
+    if (topic === "divide-conquer") {
+        const values = Array.from({ length: 5 + Math.floor(random() * 4) }, () => Math.floor(random() * 19) - 9);
+        const bestEnding = [values[0]];
+        for (let i = 1; i < values.length; i += 1) bestEnding[i] = Math.max(values[i], bestEnding[i - 1] + values[i]);
+        const answer = Math.max(...bestEnding);
+        const midpoint = Math.floor((values.length - 1) / 2);
+        const leftMax = Math.max(...bestEnding.slice(0, midpoint + 1));
+        return makeQuizQuestion(
+            topic,
+            `Dùng chia để trị tìm tổng lớn nhất của đoạn con liên tiếp không rỗng trong ${formatQuizArray(values)}. Đáp án là gì?`,
+            answer,
+            [leftMax, answer + Math.abs(values[midpoint]), Math.max(...values), answer - 1],
+            `So sánh đoạn tốt nhất ở nửa trái, nửa phải và đoạn băng qua điểm chia; tổng lớn nhất là ${answer}.`
+        );
+    }
 
     if (topic === "bubble") {
         const values = createQuizArray(random, 6, 30);
@@ -5159,6 +5910,53 @@ function createQuizQuestion(index) {
             foundIndex === -1
                 ? `Vòng lặp dừng ở lính canh tại chỉ số ${values.length}; vì chỉ số không nhỏ hơn độ dài ban đầu nên trả về -1.`
                 : `Giá trị ${target} nằm tại chỉ số ${foundIndex}, nhỏ hơn độ dài ban đầu ${values.length}.`
+        );
+    }
+
+    if (topic === "union-find") {
+        const vertices = ["A", "B", "C", "D", "E", "F"];
+        const parent = Object.fromEntries(vertices.map((vertex) => [vertex, vertex]));
+        const size = Object.fromEntries(vertices.map((vertex) => [vertex, 1]));
+        const find = (vertex) => {
+            if (parent[vertex] !== vertex) parent[vertex] = find(parent[vertex]);
+            return parent[vertex];
+        };
+        const edges = [];
+        for (let left = 0; left < vertices.length; left += 1) {
+            for (let right = left + 1; right < vertices.length; right += 1) {
+                if (random() < 0.32) edges.push([vertices[left], vertices[right]]);
+            }
+        }
+        if (!edges.length) edges.push(["A", "B"]);
+        edges.forEach(([a, b]) => {
+            let rootA = find(a), rootB = find(b);
+            if (rootA === rootB) return;
+            if (size[rootA] < size[rootB]) [rootA, rootB] = [rootB, rootA];
+            parent[rootB] = rootA;
+            size[rootA] += size[rootB];
+        });
+        const components = new Set(vertices.map(find)).size;
+        const edgeText = edges.map(([a, b]) => `${a}-${b}`).join(", ");
+        if (variant % 2 === 0) {
+            return makeQuizQuestion(
+                topic,
+                `Ban đầu có 6 tập riêng. Dùng Union-Find xử lý lần lượt union cho các cạnh ${edgeText}. Còn bao nhiêu thành phần liên thông?`,
+                components,
+                [components - 1, components + 1, 6],
+                `Mỗi union chỉ giảm số tập khi hai gốc đại diện khác nhau. Sau các cạnh đã cho còn ${components} thành phần.`
+            );
+        }
+        const a = vertices[Math.floor(random() * vertices.length)];
+        const b = vertices[Math.floor(random() * vertices.length)];
+        const connected = find(a) === find(b);
+        return makeQuizQuestion(
+            topic,
+            `Sau khi union các cạnh ${edgeText}, kết quả connected(${a}, ${b}) là gì?`,
+            String(connected),
+            [String(!connected), "không xác định", "cần sắp xếp cạnh"],
+            connected
+                ? `find(${a}) và find(${b}) trả về cùng gốc, nên hai đỉnh thuộc cùng thành phần.`
+                : `find(${a}) và find(${b}) trả về hai gốc khác nhau, nên hai đỉnh chưa được nối.`
         );
     }
 
