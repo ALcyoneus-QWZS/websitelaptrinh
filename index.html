@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
@@ -78,7 +78,7 @@
                 <span class="float-tag">O(V + E)</span>
             </div>
             <div class="hero-stats" aria-label="Nội dung học tập">
-                <div><strong>31</strong><span>chủ đề cốt lõi</span></div>
+                <div><strong>32</strong><span>chủ đề cốt lõi</span></div>
                 <div><strong>03</strong><span>mức độ học</span></div>
                 <div><strong>∞</strong><span>cách để hiểu</span></div>
             </div>
@@ -322,8 +322,17 @@ print(quick_sort([7, 2, 5, 1, 9]))</code></pre></details>
                     <div class="complexity"><span>THỜI GIAN</span><code>O(E log E)</code><span class="complexity-space">BỘ NHỚ</span><code>O(V)</code></div>
                     <button class="card-link open-model" data-model="kruskal" type="button">Mô phỏng 2D <span>→</span></button>
                 </article>
-                <article class="topic-card" data-category="graph algorithm" data-search="union find disjoint set union dsu tập hợp rời nhau thành phần liên thông nén đường đi">
+                <article class="topic-card" data-category="graph algorithm" data-search="dijkstra shortest path đường đi ngắn nhất đồ thị trọng số">
                     <div class="card-top"><span class="topic-number" aria-label="Topic 21">21</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <h3>Dijkstra · Đường đi ngắn nhất</h3>
+                    <p>Tìm khoảng cách ngắn nhất từ đỉnh A tới mọi đỉnh trong đồ thị có trọng số không âm.</p>
+                    <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Dijkstra lưu khoảng cách tốt nhất hiện biết từ đỉnh nguồn tới mỗi đỉnh. Mỗi lượt lấy đỉnh chưa xử lý có khoảng cách nhỏ nhất từ hàng đợi ưu tiên, rồi thử cải thiện khoảng cách các đỉnh kề (nới lỏng cạnh).</p><p><strong>Cách hoạt động:</strong> Khởi tạo dist[source] = 0, các đỉnh còn lại là vô cực. Với cạnh u → v trọng số w, nếu dist[u] + w &lt; dist[v] thì cập nhật dist[v]. Dùng hàng đợi ưu tiên nhị phân, độ phức tạp là O((V + E) log V), bộ nhớ O(V + E).</p><p><strong>Điều kiện:</strong> Trọng số cạnh phải không âm. Với cạnh âm, Dijkstra có thể chốt khoảng cách quá sớm; hãy dùng Bellman–Ford. Muốn in đường đi cụ thể, lưu thêm parent[v] mỗi lần cập nhật dist[v].</p></div></details>
+                    <details class="topic-practice"><summary class="card-link">Đề bài &amp; test mẫu <span>↓</span></summary><div class="topic-practice-content"><p><strong>Đề bài:</strong> Cho đồ thị vô hướng có n đỉnh đánh số 1..n và m cạnh có trọng số không âm. Dòng đầu nhập n, m, s; tiếp theo là m dòng u, v, w. In khoảng cách ngắn nhất từ s tới từng đỉnh theo thứ tự 1..n; in INF nếu không thể tới.</p><p><strong>Test 1 · Input:</strong> <code>5 6 1<br>1 2 4<br>1 3 2<br>3 2 1<br>2 4 5<br>3 4 8<br>4 5 2</code><br><strong>Output mong đợi:</strong> <code>0 3 2 8 10</code></p><p><strong>Test 2 · Input:</strong> <code>4 2 2<br>1 2 7<br>2 3 3</code><br><strong>Output mong đợi:</strong> <code>7 0 3 INF</code></p></div></details>
+                    <div class="complexity"><span>THỜI GIAN</span><code>O((V + E) log V)</code><span class="complexity-space">BỘ NHỚ</span><code>O(V + E)</code></div>
+                    <button class="card-link open-model" data-model="graph" type="button" data-traversal="dijkstra" data-practice-hint="dijkstra">Mô phỏng 2D <span>→</span></button>
+                </article>
+                <article class="topic-card" data-category="graph algorithm" data-search="union find disjoint set union dsu tập hợp rời nhau thành phần liên thông nén đường đi">
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 22">22</span><span class="level level-intermediate">TRUNG CẤP</span></div>
                     <h3>Union-Find · Tập hợp rời nhau</h3>
                     <p>Gộp hai tập hợp và kiểm tra hai đỉnh có cùng thành phần liên thông hay không bằng DSU.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Disjoint Set Union (DSU), còn gọi là Union-Find, lưu các tập hợp rời nhau dưới dạng rừng. Mỗi tập hợp có một gốc đại diện; find(x) tìm gốc, union(a,b) gộp hai tập có gốc khác nhau.</p><p><strong>Tối ưu:</strong> Nén đường đi làm các nút đã tìm trỏ gần trực tiếp tới gốc; hợp theo kích thước hoặc hạng giữ cây thấp. Với cả hai kỹ thuật, mỗi thao tác có thời gian gần O(1) khấu hao, chính xác là O(α(n)); bộ nhớ O(n).</p><p><strong>Khi áp dụng:</strong> Theo dõi thành phần liên thông khi thêm cạnh, phát hiện cạnh tạo chu trình và hỗ trợ Kruskal. DSU cơ bản không xử lý xóa cạnh tùy ý hoặc truy vấn liên thông động khi có xóa.</p></div></details>
@@ -332,7 +341,7 @@ print(quick_sort([7, 2, 5, 1, 9]))</code></pre></details>
                     <a class="card-link open-model" href="#mo-phong" data-model="union-find">Mô phỏng 2D <span>→</span></a>
                 </article>
                 <article class="topic-card" data-category="graph algorithm" data-search="pathfinding tìm đường di chuyển 2d grid lưới bfs a star astar mê cung">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 22">22</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 23">23</span><span class="level level-intermediate">TRUNG CẤP</span></div>
                     <h3>Tìm đường trên lưới 2D</h3>
                     <p>Dẫn nhân vật từ điểm bắt đầu tới đích, tránh vật cản bằng BFS hoặc A*.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Mô hình hóa mỗi ô đi được thành một đỉnh và các bước hợp lệ thành cạnh. BFS khám phá theo khoảng cách; A* chọn ô có f(n) = g(n) + h(n), trong đó g là chi phí đã đi và h ước lượng phần còn lại.</p><p><strong>Cách hoạt động:</strong> BFS cho đường ngắn nhất khi các bước có cùng chi phí. A* cũng tối ưu nếu heuristic không đánh giá quá cao chi phí còn lại; hiệu quả phụ thuộc heuristic và cách xử lý các ô đã thăm.</p><p><strong>Khi áp dụng:</strong> Dùng cho bản đồ, mê cung và di chuyển game. Khi cho phép đi chéo, cần xác định có được cắt góc qua vật cản hay không và chọn heuristic phù hợp.</p></div></details>
@@ -341,7 +350,7 @@ print(quick_sort([7, 2, 5, 1, 9]))</code></pre></details>
                     <button class="card-link open-model" data-model="pathfinding" type="button">Mô phỏng 3D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="structure" data-search="heap đống binary heap cấu trúc dữ liệu hoàn chỉnh">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 23">23</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 24">24</span><span class="level level-intermediate">TRUNG CẤP</span></div>
                     <h3>Heap · Cấu trúc đống</h3>
                     <p>Cây nhị phân gần đầy đủ thường lưu bằng mảng; cha và con được xác định qua chỉ số.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Heap nhị phân là cây nhị phân gần đầy đủ, thường lưu trong mảng. Với chỉ số bắt đầu từ 0, con trái của i là 2i+1, con phải là 2i+2 và cha là floor((i−1)/2).</p><p><strong>Cách hoạt động:</strong> Heap duy trì quan hệ thứ tự cục bộ giữa cha và con, không sắp toàn bộ mảng. Tạo heap từ mảng có thể đạt O(n); chèn và lấy gốc mất O(log n).</p><p><strong>Khi áp dụng:</strong> Dùng để triển khai hàng đợi ưu tiên và chọn phần tử cực trị. Muốn tìm tùy ý một giá trị trong heap vẫn cần O(n) trong trường hợp tổng quát.</p></div></details>
@@ -354,7 +363,7 @@ right_child = 2 * i + 2</code></pre></details>
                     <button class="card-link open-model" data-model="heap" type="button">Mô phỏng 2D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="structure" data-search="min heap heap cực tiểu đống nhỏ nhất phần tử nhỏ nhất">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 24">24</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 25">25</span><span class="level level-intermediate">TRUNG CẤP</span></div>
                     <h3>Min Heap · Đống cực tiểu</h3>
                     <p>Mỗi nút cha không lớn hơn các nút con; phần tử nhỏ nhất luôn ở gốc.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Trong min heap, mỗi nút cha không lớn hơn các nút con, vì vậy giá trị nhỏ nhất luôn ở gốc. Cấu trúc chỉ đảm bảo thứ tự giữa cha và con, không đảm bảo thứ tự giữa hai nhánh.</p><p><strong>Cách hoạt động:</strong> Xem cực tiểu O(1); chèn bằng cách đẩy phần tử lên và lấy cực tiểu bằng cách đưa phần tử cuối lên rồi vun xuống, mỗi thao tác O(log n).</p><p><strong>Khi áp dụng:</strong> Dùng khi luôn cần xử lý giá trị nhỏ nhất tiếp theo, như Dijkstra hoặc lịch sự kiện. Không duyệt mảng heap như mảng đã sắp xếp.</p></div></details>
@@ -370,7 +379,7 @@ print(heapq.heappop(min_heap))  # 1</code></pre></details>
                     <button class="card-link open-model" data-model="min-heap" type="button">Mô phỏng 2D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="structure" data-search="max heap heap cực đại đống lớn nhất phần tử lớn nhất">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 25">25</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 26">26</span><span class="level level-intermediate">TRUNG CẤP</span></div>
                     <h3>Max Heap · Đống cực đại</h3>
                     <p>Mỗi nút cha không nhỏ hơn các nút con; phần tử lớn nhất luôn nằm ở gốc.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Trong max heap, mỗi nút cha không nhỏ hơn các nút con, nên phần tử lớn nhất nằm ở gốc. Các phần tử còn lại chỉ được sắp thứ tự cục bộ.</p><p><strong>Cách hoạt động:</strong> Xem cực đại O(1); thêm hoặc lấy gốc O(log n) nhờ thao tác sift-up/sift-down. Có thể xây heap từ mảng trong O(n).</p><p><strong>Khi áp dụng:</strong> Dùng khi cần lấy giá trị lớn nhất liên tục hoặc xây Heap Sort. Nếu cần lấy cực tiểu nhanh, nên dùng min heap hoặc lưu thêm cấu trúc phù hợp.</p></div></details>
@@ -386,7 +395,7 @@ heapq.heappush(max_heap, -12)</code></pre></details>
                     <button class="card-link open-model" data-model="max-heap" type="button">Mô phỏng 2D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="structure" data-search="priority queue min priority hàng đợi ưu tiên cực tiểu">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 26">26</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 27">27</span><span class="level level-intermediate">TRUNG CẤP</span></div>
                     <h3>Priority Queue Min</h3>
                     <p>Luôn xử lý phần tử có giá trị nhỏ nhất trước; thường được cài đặt bằng min heap.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Priority Queue là kiểu dữ liệu trừu tượng trong đó phần tử được lấy theo độ ưu tiên, không theo thứ tự thêm vào. Bản Min trả về phần tử có khóa nhỏ nhất trước.</p><p><strong>Cách hoạt động:</strong> Min heap là cách cài đặt phổ biến: xem phần tử ưu tiên nhất O(1), thêm và lấy phần tử đó O(log n). Có thể dùng bộ so sánh để ưu tiên theo trường dữ liệu.</p><p><strong>Khi áp dụng:</strong> Dùng trong Dijkstra, lập lịch và mô phỏng sự kiện. Nếu ưu tiên có thể thay đổi, cần cách cập nhật khóa hoặc thêm mục mới kèm cơ chế bỏ mục cũ.</p></div></details>
@@ -402,7 +411,7 @@ while queue:
                     <button class="card-link open-model" data-model="priority-min" type="button">Mô phỏng 2D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="structure" data-search="priority queue max priority hàng đợi ưu tiên cực đại">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 27">27</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 28">28</span><span class="level level-intermediate">TRUNG CẤP</span></div>
                     <h3>Priority Queue Max</h3>
                     <p>Hàng đợi ưu tiên lấy phần tử có độ ưu tiên hoặc giá trị lớn nhất trước.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Priority Queue Max luôn lấy phần tử có khóa hoặc độ ưu tiên lớn nhất trước; phần tử mới nhất không nhất thiết được lấy trước.</p><p><strong>Cách hoạt động:</strong> Cài đặt bằng max heap cho phép xem cực đại O(1), thêm và lấy cực đại O(log n). Khi hai phần tử bằng ưu tiên, thứ tự xử lý cần được quy định riêng nếu cần ổn định.</p><p><strong>Khi áp dụng:</strong> Dùng cho chọn tác vụ quan trọng nhất, giữ k giá trị lớn nhất và các mô phỏng sự kiện. Chọn min hay max theo đúng ý nghĩa ưu tiên của bài toán.</p></div></details>
@@ -418,7 +427,7 @@ while queue:
                     <button class="card-link open-model" data-model="priority-max" type="button">Mô phỏng 2D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="algorithm" data-search="top k top-k k largest k phần tử lớn nhất heap">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 28">28</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 29">29</span><span class="level level-intermediate">TRUNG CẤP</span></div>
                     <h3>Top K phần tử lớn nhất</h3>
                     <p>Dùng min heap kích thước k để giữ lại k giá trị lớn nhất đã gặp.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Để lấy k giá trị lớn nhất, giữ một min heap tối đa k phần tử. Gốc heap là phần tử nhỏ nhất trong nhóm đang giữ; gặp giá trị lớn hơn gốc thì thay gốc.</p><p><strong>Cách hoạt động:</strong> Thời gian O(n log k), bộ nhớ O(k); cuối cùng sắp xếp heap nếu cần kết quả đầu ra theo thứ tự giảm dần. Khi k gần n, sắp xếp toàn bộ có thể đơn giản hơn.</p><p><strong>Khi áp dụng:</strong> Dùng cho bảng xếp hạng, tìm giá trị lớn nhất và phân tích dữ liệu lớn. Kiểm tra trường hợp k = 0, k > n và quy tắc xử lý giá trị trùng.</p></div></details>
@@ -436,7 +445,7 @@ print(sorted(top_k, reverse=True))  # [10, 9, 7]</code></pre></details>
                     <button class="card-link open-model" data-model="top-k" type="button">Mô phỏng 2D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="algorithm" data-search="dynamic programming quy hoạch động fibonacci bài toán tối ưu">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 29">29</span><span class="level level-intermediate">TRUNG CẤP</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 30">30</span><span class="level level-intermediate">TRUNG CẤP</span></div>
                     <h3>Quy hoạch động</h3>
                     <p>Chia bài toán thành các bài toán con chồng lặp, lưu kết quả để không tính lại.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Quy hoạch động áp dụng khi bài toán có các bài toán con lặp lại và cấu trúc tối ưu con. Xác định trạng thái, công thức chuyển, trường hợp cơ sở và thứ tự tính.</p><p><strong>Cách hoạt động:</strong> Memoization lưu kết quả khi đệ quy; tabulation điền bảng từ nhỏ đến lớn. Với Fibonacci, dp[i] = dp[i−1] + dp[i−2], cho thời gian O(n) thay vì tính lặp theo hàm mũ.</p><p><strong>Khi áp dụng:</strong> Dùng cho tối ưu hóa, đếm cách và quyết định có thể đạt được. Thiết kế trạng thái thường là phần khó nhất; kiểm tra thứ tự tính và có thể giảm bộ nhớ nếu chỉ cần vài trạng thái trước.</p></div></details>
@@ -445,7 +454,7 @@ print(sorted(top_k, reverse=True))  # [10, 9, 7]</code></pre></details>
                     <button class="card-link open-model" data-model="dp" type="button">Mô phỏng 3D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="structure" data-search="binary tree cây nhị phân bst">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 30">30</span><span class="level level-advanced">NÂNG CAO</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 31">31</span><span class="level level-advanced">NÂNG CAO</span></div>
                     <h3>Cây tìm kiếm nhị phân</h3>
                     <p>Tổ chức khóa theo thứ tự để hỗ trợ tìm kiếm, thêm và xóa; hiệu năng phụ thuộc chiều cao cây.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> BST lưu khóa theo quy tắc: khóa ở cây con trái nhỏ hơn nút, khóa ở cây con phải lớn hơn nút (quy tắc với khóa trùng cần được chọn rõ). Duyệt inorder cho kết quả có thứ tự.</p><p><strong>Cách hoạt động:</strong> Tìm, thêm và xóa tốn O(h), với h là chiều cao cây. Cây cân bằng cho O(log n); nếu lệch thành dây, thao tác xấu nhất là O(n).</p><p><strong>Khi áp dụng:</strong> Dùng khi cần cập nhật tập khóa có thứ tự. Dữ liệu đã gần có thứ tự có thể làm cây thường mất cân bằng; AVL hoặc Red-Black Tree giải quyết bằng cơ chế cân bằng.</p></div></details>
@@ -454,7 +463,7 @@ print(sorted(top_k, reverse=True))  # [10, 9, 7]</code></pre></details>
                     <button class="card-link open-model" data-model="bst" type="button">Mô phỏng 3D <span>→</span></button>
                 </article>
                 <article class="topic-card" data-category="structure" data-search="segment tree cây đoạn truy vấn cập nhật tổng đoạn">
-                    <div class="card-top"><span class="topic-number" aria-label="Topic 31">31</span><span class="level level-advanced">NÂNG CAO</span></div>
+                    <div class="card-top"><span class="topic-number" aria-label="Topic 32">32</span><span class="level level-advanced">NÂNG CAO</span></div>
                     <h3>Segment Tree · Cây đoạn</h3>
                     <p>Lưu thông tin các đoạn để truy vấn và cập nhật nhanh, chẳng hạn tổng một đoạn mảng.</p>
                     <details class="topic-theory"><summary class="card-link">Tài liệu lý thuyết <span>↓</span></summary><div class="topic-theory-content"><p><strong>Nguyên lý:</strong> Segment Tree chia mảng thành các đoạn lồng nhau; mỗi nút lưu thông tin tổng hợp của đoạn, chẳng hạn tổng, min hoặc max. Nút cha được tính từ hai nút con.</p><p><strong>Cách hoạt động:</strong> Xây cây thường O(n); truy vấn đoạn và cập nhật một phần tử O(log n), bộ nhớ thường O(n). Với cập nhật cả đoạn, có thể mở rộng bằng lazy propagation.</p><p><strong>Khi áp dụng:</strong> Dùng khi cần nhiều truy vấn đoạn xen kẽ cập nhật. Phép gộp nên có tính kết hợp; cấu trúc phức tạp hơn prefix sum nhưng hỗ trợ cập nhật hiệu quả.</p></div></details>
@@ -502,6 +511,7 @@ print(sorted(top_k, reverse=True))  # [10, 9, 7]</code></pre></details>
                         <option value="queue">Hàng đợi · FIFO</option>
                         <option value="graph">BFS / DFS · Duyệt đồ thị</option>
                         <option value="kruskal">Kruskal · Cây khung nhỏ nhất</option>
+                        <option value="graph" data-traversal="dijkstra">Dijkstra · Đường đi ngắn nhất</option>
                         <option value="union-find">Union-Find · Tập hợp rời nhau</option>
                         <option value="pathfinding">Di chuyển trên lưới 2D · BFS / A*</option>
                         <option value="hash-table">Bảng băm · Va chạm</option>

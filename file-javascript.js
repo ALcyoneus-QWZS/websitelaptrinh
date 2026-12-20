@@ -24,6 +24,7 @@ const practiceCodeHints = {
     pointers: "sort a\nleft = 0; right = n - 1\nwhile left < right:\n    compare a[left] + a[right] with target\n    move left or right inward",
     window: "sum = sum of first k values\nbest = sum\nfor right from k to n - 1:\n    sum += a[right] - a[right - k]\n    best = max(best, sum)",
     graph: "queue = [start]; visited = {start}\nwhile queue not empty:\n    u = remove front\n    for each unvisited neighbor v of u:\n        mark v; add v to queue",
+    dijkstra: "dist[start] = 0; push (0, start)\nwhile priority queue not empty:\n    cost, u = pop minimum\n    for each edge (u, v, weight):\n        if cost + weight < dist[v]: relax edge; push new distance",
     kruskal: "sort edges by weight\nfor each edge (u, v, w):\n    if find(u) != find(v):\n        union(u, v); add w to answer",
     "union-find": "find(x): follow parent links to root\nunion(a, b): connect roots if different\nuse path compression and union by size",
     pathfinding: "frontier = [start]; distance[start] = 0\nwhile frontier not empty:\n    visit next cell; stop if it is goal\n    add each valid, unvisited neighbor\nrebuild the path from parent links",
@@ -41,7 +42,7 @@ const practiceCodeHints = {
 topicCards.forEach((card) => {
     const modelButton = card.querySelector(".open-model");
     const practice = card.querySelector(".topic-practice");
-    const hint = modelButton && practiceCodeHints[modelButton.dataset.model];
+    const hint = modelButton && practiceCodeHints[modelButton.dataset.practiceHint || modelButton.dataset.model];
     if (!hint || !practice) return;
 
     const details = document.createElement("details");
@@ -1559,6 +1560,23 @@ const advancedModelIds = [
     "max-heap", "min-heap", "priority-max", "priority-min", "top-k", "segment-tree",
     "brute-force", "sentinel-search"
 ];
+const dijkstraCodeExamples = {
+    python: `import heapq
+graph = {"A": [("B", 4), ("C", 2)], "B": [("D", 5)], "C": [("B", 1), ("F", 7)], "D": [("E", 2)], "E": [("F", 1)], "F": []}
+dist = {v: float("inf") for v in graph}; dist["A"] = 0
+heap = [(0, "A")]
+while heap:
+    cost, u = heapq.heappop(heap)
+    if cost != dist[u]: continue
+    for v, weight in graph[u]:
+        if cost + weight < dist[v]:
+            dist[v] = cost + weight; heapq.heappush(heap, (dist[v], v))
+print(dist)`,
+    cpp: `#include <iostream>\n#include <queue>\n#include <vector>\n#include <climits>\nint main() {\n std::vector<std::vector<std::pair<int,int>>> g(6);\n auto add=[&](int a,int b,int w){g[a].push_back({b,w});};\n add(0,1,4); add(0,2,2); add(2,1,1); add(1,3,5); add(3,4,2); add(4,5,1); add(2,5,7);\n std::vector<int>d(6,INT_MAX); d[0]=0; using P=std::pair<int,int>;\n std::priority_queue<P,std::vector<P>,std::greater<P>> q; q.push({0,0});\n while(!q.empty()){auto [cost,u]=q.top();q.pop();if(cost!=d[u])continue;\n  for(auto [v,w]:g[u])if(cost+w<d[v]){d[v]=cost+w;q.push({d[v],v});}}\n for(int x:d)std::cout<<x<<" ";\n}`,
+    java: `import java.util.*;\nclass Main { public static void main(String[] args) {\n int[][][] g={{{1,4},{2,2}},{{3,5}},{{1,1},{5,7}},{{4,2}},{{5,1}},{}};\n int[] d=new int[6]; Arrays.fill(d,Integer.MAX_VALUE); d[0]=0;\n PriorityQueue<int[]> q=new PriorityQueue<>(Comparator.comparingInt(a->a[0])); q.add(new int[]{0,0});\n while(!q.isEmpty()){int[] c=q.poll();int cost=c[0],u=c[1];if(cost!=d[u])continue;\n  for(int[] e:g[u])if(cost+e[1]<d[e[0]]){d[e[0]]=cost+e[1];q.add(new int[]{d[e[0]],e[0]});}}\n System.out.println(Arrays.toString(d));\n}}`,
+    pascal: `{$mode objfpc}\nprogram DijkstraDemo;\nconst N=6;\nvar D:array[0..N-1] of Integer; W:array[0..N-1,0..N-1] of Integer; Used:array[0..N-1] of Boolean; I,J,U,V,Best:Integer;\nbegin\n for I:=0 to N-1 do begin D[I]:=MaxInt; for J:=0 to N-1 do W[I,J]:=0; end; D[0]:=0;\n W[0,1]:=4;W[0,2]:=2;W[2,1]:=1;W[1,3]:=5;W[3,4]:=2;W[4,5]:=1;W[2,5]:=7;\n for I:=0 to N-1 do begin U:=-1;Best:=MaxInt;for J:=0 to N-1 do if (not Used[J]) and (D[J]<Best) then begin Best:=D[J];U:=J;end;\n  if U<0 then Break;Used[U]:=True;for V:=0 to N-1 do if (W[U,V]>0) and (D[U]+W[U,V]<D[V]) then D[V]:=D[U]+W[U,V];end;\n for I:=0 to N-1 do Write(D[I],' ');WriteLn;\nend.`
+};
+
 const minHeapPythonCode = `import heapq
 
 values = [8, 3, 6, 2, 7, 1, 5, 4]
@@ -2573,6 +2591,12 @@ function getSimulationCodeLineIndex() {
             : findSimulationCodeLine("queue.popleft()", "values.pop();", "queue.removeFirst()", "Removed := Queue[Head]");
     }
 
+    if (activeModel === "graph" && graphState.mode === "dijkstra") {
+        if (!graphState.steps) return null;
+        if (graphState.codeAction === "select") return findSimulationCodeLine("cost, u = heapq.heappop", "auto [cost,u]=q.top()", "int[] c=q.poll()", "U:=-1;Best:=MaxInt");
+        if (graphState.codeAction === "edge") return findSimulationCodeLine("for v, weight in graph[u]", "for(auto [v,w]:g[u])", "for(int[] e:g[u])", "for V:=0 to N-1");
+        return findSimulationCodeLine("if cost + weight < dist[v]:", "if(cost+w<d[v])", "if(cost+e[1]<d[e[0]])", "D[U]+W[U,V]<D[V]");
+    }
     if (activeModel === "graph") {
         if (!graphState.steps) return null;
         return graphState.codeAction === "enqueue"
@@ -2802,7 +2826,9 @@ function syncSimulationCodeTemplate() {
             : advancedModelCodeExamples[language] && advancedModelCodeExamples[language][activeModel]
                 ? advancedModelCodeExamples[language][activeModel]
                 : language === "pascal" ? pascalCoreCodeExamples[activeModel] : undefined;
-    if (activeModel === "graph") {
+    if (activeModel === "graph" && graphMode === "dijkstra") {
+        template = dijkstraCodeExamples[language] || "";
+    } else if (activeModel === "graph") {
         template = language === "cpp"
             ? template.replace("__MODE_BFS__", graphMode === "bfs" ? "true" : "false")
             : template.replace("__MODE__", graphMode);
@@ -3294,7 +3320,7 @@ const graphPoints = [
     { id: "F", x: 315, y: 165 }
 ];
 const graphEdges = [["A", "B"], ["A", "C"], ["B", "D"], ["B", "E"], ["C", "F"], ["E", "F"]];
-let graphState = { mode: "bfs", frontier: ["A"], visited: [], seen: ["A"], current: null, codeAction: null, steps: 0 };
+let graphState = { mode: "bfs", frontier: ["A"], visited: [], seen: ["A"], current: null, codeAction: null, steps: 0, distances: {} };
 const kruskalEdges = [
     { u: "A", v: "C", w: 1 }, { u: "C", v: "F", w: 2 }, { u: "B", v: "E", w: 3 },
     { u: "A", v: "B", w: 4 }, { u: "E", v: "F", w: 5 }, { u: "B", v: "D", w: 6 }, { u: "C", v: "E", w: 7 }
@@ -3598,6 +3624,16 @@ function renderGraph() {
     });
     modelCanvas.replaceChildren(svg);
     setStepLabel(graphState.steps, null);
+    if (graphState.mode === "dijkstra") {
+        graphPoints.forEach((point) => {
+            const label = [...svg.querySelectorAll(".graph-vertex-label")].find((node) => node.textContent === point.id);
+            if (label) label.textContent = `${point.id}:${graphState.distances[point.id] ?? "∞"}`;
+        });
+        setStatus(graphState.visited.length === graphPoints.length
+            ? `Dijkstra hoàn tất từ A. Khoảng cách ngắn nhất: ${graphPoints.map((p) => `${p.id}=${graphState.distances[p.id]}`).join(", ")}.`
+            : graphState.current ? `Đã chốt ${graphState.current} với khoảng cách ${graphState.distances[graphState.current]}; đang nới lỏng các cạnh kề.` : "Dijkstra bắt đầu tại A với dist[A] = 0.");
+        return;
+    }
     const todo = graphState.mode === "bfs" ? "Hàng đợi" : "Ngăn xếp";
     setStatus(graphState.current
         ? `Đang thăm ${graphState.current}. ${todo}: ${graphState.frontier.join(" → ") || "rỗng"}.`
@@ -4984,7 +5020,9 @@ function captureModelStepState() {
             ...graphState,
             frontier: [...graphState.frontier],
             visited: [...graphState.visited],
-            seen: [...graphState.seen]
+            seen: [...graphState.seen],
+            pendingNeighbors: [...(graphState.pendingNeighbors || [])],
+            distances: { ...graphState.distances }
         },
         kruskalState: { ...kruskalState, parent: [...kruskalState.parent], chosen: [...kruskalState.chosen], rejected: [...kruskalState.rejected] },
         unionFindState: { ...unionFindState, parent: [...unionFindState.parent], size: [...unionFindState.size], current: unionFindState.current ? { ...unionFindState.current } : null },
@@ -5032,7 +5070,9 @@ function restoreModelStepState(snapshot) {
         ...snapshot.graphState,
         frontier: [...snapshot.graphState.frontier],
         visited: [...snapshot.graphState.visited],
-        seen: [...snapshot.graphState.seen]
+        seen: [...snapshot.graphState.seen],
+        pendingNeighbors: [...(snapshot.graphState.pendingNeighbors || [])],
+        distances: { ...snapshot.graphState.distances }
     };
     kruskalState = { ...snapshot.kruskalState, parent: [...snapshot.kruskalState.parent], chosen: [...snapshot.kruskalState.chosen], rejected: [...snapshot.kruskalState.rejected] };
     unionFindState = { ...snapshot.unionFindState, parent: [...snapshot.unionFindState.parent], size: [...snapshot.unionFindState.size], current: snapshot.unionFindState.current ? { ...snapshot.unionFindState.current } : null };
@@ -5086,7 +5126,7 @@ function isModelComplete() {
     if (activeModel === "bubble") return bubbleFrame >= bubbleFrames.length - 1;
     if (activeModel === "binary-search") return binarySearchState.result !== null;
     if (activeModel === "merge-sort") return mergeState.width >= mergeInput.length;
-    if (activeModel === "graph") return graphState.frontier.length === 0;
+    if (activeModel === "graph") return graphState.mode === "dijkstra" ? graphState.visited.length === graphPoints.length && !(graphState.pendingNeighbors || []).length : graphState.frontier.length === 0;
     if (activeModel === "kruskal") return kruskalState.chosen.length === graphPoints.length - 1 || kruskalState.index >= kruskalEdges.length;
     if (activeModel === "union-find") return unionFindState.index >= unionFindOperations.length;
     if (activeModel === "bst") return bstNext >= bstInsertions.length;
@@ -5140,7 +5180,7 @@ function renderModelControls() {
     } else if (activeModel === "queue") {
         modelControls.innerHTML = "<label for=\"queue-value\">Giá trị <input id=\"queue-value\" type=\"number\" value=\"9\" min=\"-999\" max=\"999\"></label><button class=\"control-button\" type=\"button\" data-list-action=\"enqueue\">Enqueue · thêm cuối</button><button class=\"control-button\" type=\"button\" data-list-action=\"dequeue\">Dequeue · lấy đầu</button><p class=\"model-hint\">Phần tử ở đầu hàng sẽ được phục vụ trước (FIFO).</p>";
     } else if (activeModel === "graph") {
-        modelControls.innerHTML = "<label for=\"graph-mode\">Cách duyệt</label><select id=\"graph-mode\"><option value=\"bfs\">BFS · hàng đợi</option><option value=\"dfs\">DFS · ngăn xếp</option></select><p class=\"model-hint\">Bắt đầu từ đỉnh A; nhấn từng bước để theo dõi.</p>";
+        modelControls.innerHTML = "<label for=\"graph-mode\">Cách duyệt</label><select id=\"graph-mode\"><option value=\"bfs\">BFS · hàng đợi</option><option value=\"dfs\">DFS · ngăn xếp</option><option value=\"dijkstra\">Dijkstra · trọng số</option></select><p class=\"model-hint\">Bắt đầu từ đỉnh A; nhấn từng bước để theo dõi.</p>";
         modelControls.querySelector("#graph-mode").value = graphMode;
     } else if (activeModel === "kruskal") {
         modelControls.innerHTML = "<p class=\"model-hint\">Đồ thị mẫu có 6 đỉnh và 7 cạnh có trọng số. Cạnh được xét theo thứ tự tăng dần; cạnh xanh thuộc cây khung, cạnh nét đứt bị loại do tạo chu trình.</p>";
@@ -5191,7 +5231,7 @@ function resetModel() {
     }
     if (activeModel === "stack") stackValues = [12, 7, 4];
     if (activeModel === "queue") queueValues = [4, 8, 12];
-    if (activeModel === "graph") graphState = { mode: graphMode, frontier: ["A"], visited: [], seen: ["A"], current: null, codeAction: null, steps: 0 };
+    if (activeModel === "graph") graphState = { mode: graphMode, frontier: ["A"], visited: [], seen: ["A"], current: null, codeAction: null, steps: 0, distances: graphMode === "dijkstra" ? { A: 0 } : {}, pendingNeighbors: [], currentDistance: Infinity };
     if (activeModel === "kruskal") kruskalState = { index: 0, parent: ["A", "B", "C", "D", "E", "F"], chosen: [], rejected: [], current: null, total: 0, steps: 0 };
     if (activeModel === "union-find") unionFindState = { parent: [...unionFindVertices], size: unionFindVertices.map(() => 1), index: 0, current: null, result: null, components: unionFindVertices.length, steps: 0 };
     if (activeModel === "pathfinding") {
@@ -5304,7 +5344,24 @@ function stepModel() {
         mergeState.width *= 2;
         mergeState.steps += 1;
     }
-    if (activeModel === "graph" && graphState.frontier.length) {
+    if (activeModel === "graph" && graphState.mode === "dijkstra" && !isModelComplete()) {
+        const edges = [{u:"A",v:"B",w:4},{u:"A",v:"C",w:2},{u:"C",v:"B",w:1},{u:"B",v:"D",w:5},{u:"D",v:"E",w:2},{u:"E",v:"F",w:1},{u:"C",v:"F",w:7}];
+        if (graphState.pendingNeighbors.length) {
+            const edge = graphState.pendingNeighbors.shift();
+            const next = edge.u === graphState.current ? edge.v : edge.u;
+            const candidate = graphState.currentDistance + edge.w;
+            graphState.codeAction = !graphState.visited.includes(next) && candidate < (graphState.distances[next] ?? Infinity) ? "relax" : "edge";
+            if (graphState.codeAction === "relax") graphState.distances[next] = candidate;
+            graphState.steps++;
+        } else {
+            let current = null, best = Infinity;
+            for (const point of graphPoints) if (!graphState.visited.includes(point.id) && (graphState.distances[point.id] ?? Infinity) < best) { current = point.id; best = graphState.distances[current]; }
+            if (current !== null) {
+                graphState.current = current; graphState.currentDistance = best; graphState.visited.push(current); graphState.steps++; graphState.codeAction = "select";
+                graphState.pendingNeighbors = edges.filter((edge) => edge.u === current || edge.v === current);
+            }
+        }
+    } else if (activeModel === "graph" && graphState.frontier.length) {
         const current = graphState.mode === "bfs" ? graphState.frontier.shift() : graphState.frontier.pop();
         graphState.current = current;
         graphState.visited.push(current);
@@ -5450,7 +5507,7 @@ function startUnionFindPlayback() {
 modelSelect.addEventListener("change", () => {
     cancelSimulationCodeRun();
     activeModel = modelSelect.value;
-    if (activeModel === "graph") graphMode = "bfs";
+    if (activeModel === "graph") graphMode = modelSelect.selectedOptions[0]?.dataset.traversal || "bfs";
     resetModel();
     if (activeModel === "union-find") {
         modelCanvas.classList.add("is-2d");
@@ -5744,7 +5801,7 @@ const quizTopicIds = [
     "hash-table", "bst", "dp", "binary", "window", "modulo", "pointers", "linked-list",
     "recursion", "backtracking", "quick-sort", "counting-sort", "heap", "max-heap",
     "min-heap", "priority-max", "priority-min", "top-k", "segment-tree",
-    "brute-force", "sentinel-search", "union-find", "divide-conquer"
+    "brute-force", "sentinel-search", "union-find", "divide-conquer", "dijkstra"
 ];
 
 function shuffleQuizItems(items) {
